@@ -98,8 +98,10 @@ PC와 안드로이드가 같은 파일을 씁니다. 파일로 설치하려면 [
 JDK 17 이상과 Mindustry의 jar가 필요합니다.
 
 ```bat
-build.cmd C:\path\to\Mindustry.jar
+build.bat C:\path\to\Mindustry.jar
 ```
+
+환경 변수 `MINDUSTRY`에 jar의 위치를 넣거나 `Mindustry.jar`를 저장소 바로 위 폴더에 두면, `build.bat`를 더블클릭하는 것만으로 빌드됩니다.
 
 Linux와 macOS에서는 `./build.sh /path/to/Mindustry.jar`를 실행합니다. `relief3d.jar`가 만들어집니다. 안드로이드에서도 쓰려면 환경 변수 `ANDROID_HOME`에 안드로이드 SDK의 위치를 넣고 빌드합니다. 없으면 PC용만 만듭니다.
 

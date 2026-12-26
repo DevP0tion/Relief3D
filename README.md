@@ -98,8 +98,10 @@ The models, the converter and the mod code were made with Claude.
 You need JDK 17 or newer and the Mindustry jar.
 
 ```bat
-build.cmd C:\path\to\Mindustry.jar
+build.bat C:\path\to\Mindustry.jar
 ```
+
+If the environment variable `MINDUSTRY` points to the jar, or `Mindustry.jar` is in the folder above the repository, double-clicking `build.bat` is enough.
 
 On Linux and macOS, run `./build.sh /path/to/Mindustry.jar`. This produces `relief3d.jar`. For a jar that also runs on Android, set the environment variable `ANDROID_HOME` to your Android SDK before building. Without it the jar is for PC only.
 

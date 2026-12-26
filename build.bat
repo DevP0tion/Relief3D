@@ -1,8 +1,10 @@
 @echo off
-rem usage: build.cmd C:\path\to\Mindustry.jar   (needs JDK 17 or later)
+rem usage: build.bat [C:\path\to\Mindustry.jar]   (needs JDK 17 or later)
+rem Without a path (for example when double-clicked) it uses %%MINDUSTRY%%, or else Mindustry.jar in the folder above.
 rem With ANDROID_HOME set to an Android SDK (build-tools and a platform installed), the jar also runs on Android.
-if "%~1"=="" goto usage
+if "%~1"=="" goto auto
 set "GAME=%~f1"
+if not exist "%GAME%" goto nogame
 cd /d "%~dp0"
 if exist out rmdir /s /q out
 mkdir out
@@ -26,12 +28,23 @@ copy /y mod.hjson out >nul
 copy /y icon.png out >nul
 copy /y LICENSE out >nul
 copy /y baked\* out >nul
-jar cf relief3d.jar -C out .
+jar cf relief3d.jar -C out . || goto nojar
 echo relief3d.jar done
 exit /b 0
 :nosdk
 echo No build-tools or platform found in %ANDROID_HOME%
 exit /b 1
-:usage
-echo usage: build.cmd C:\path\to\Mindustry.jar
+:nojar
+echo Could not write relief3d.jar. Close the game if it is using the file.
 exit /b 1
+:nogame
+echo Game not found: %GAME%
+echo usage: build.bat C:\path\to\Mindustry.jar
+exit /b 1
+:auto
+set "GAME=%MINDUSTRY%"
+if not defined GAME set "GAME=%~dp0..\Mindustry.jar"
+call "%~f0" "%GAME%"
+set "CODE=%errorlevel%"
+pause
+exit /b %CODE%
