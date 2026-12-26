@@ -26,7 +26,7 @@ public class Capture extends Batch{
     private Cmd next(){
         if(used >= pool.size) pool.add(new Cmd());
         Cmd c = pool.items[used++];
-        c.color = colorPacked; c.mix = mixColorPacked; c.layer = z; c.order = cmds.size; c.blend = blending;
+        c.color = colorPacked; c.mix = mixColorPacked; c.layer = z; c.order = cmds.size; c.blend = blending; c.fan = 0;
         cmds.add(c);
         return c;
     }
@@ -44,7 +44,7 @@ public class Capture extends Batch{
         if(mute || tex == null) return;
         for(int i = off; i + 24 <= off + count; i += 24){
             Cmd c = next();
-            c.tex = tex; c.rect = false; c.fan = 0;
+            c.tex = tex; c.rect = false;
             System.arraycopy(v, i, c.q, 0, 24);
             c.color = v[i + 2]; c.mix = v[i + 5];
             solve(c);

@@ -1067,7 +1067,7 @@ lap("유체·반투명");         //평면 그림
         if(sprites.on){ sprites.draw(w * ss, h * ss); lap("스프라이트 보기"); }
         if(sprites.on || puffs.isEmpty() && waves.isEmpty() && shields.isEmpty() && beams.isEmpty() && cones.isEmpty() && spans.isEmpty()) flushSheets(false, 0); else{ flushSheets(false, 1); lap("평면 그림"); if(puffs.isEmpty()){ back2.depth(); if(ms) canvas.bind(); else scene.bind(); back2.bind(6, 7); } puffs.paint(w * ss, h * ss); waves.draw(w * ss, h * ss, false); spans.draw(w * ss, h * ss, false); beams.draw(w * ss, h * ss, false); cones.draw(w * ss, h * ss, false); shields.draw(w * ss, h * ss, false); lap("연기·불꽃"); flushSheets(false, 2); } if(sprites.on) statSheets += sprites.count; lap("평면 그림");
         if(!panes.isEmpty()){ behind(); Blending.normal.apply(); Gl.enable(Gl.blend); Gl.enable(Gl.depthTest); Gl.depthMask(false); glassS.bind(); common(glassS); looking(glassS); glassS.setUniformf("u_glow", 0f); glassS.setUniformf("u_time", (Time.time / 60f) % 4096f); glassS.setUniformi("u_tex", 0); glassS.setUniformi("u_ground", 5); glassS.setUniformf("u_toSun", toSun.x, toSun.y, toSun.z); glassS.setUniformf("u_mode", 0f); draw(glassS, panes, 0); }
-        if(!panes.isEmpty()) for(Sheet q : sheets) if(q.over){ flushSheets(false, 4); break; }
+        if(!panes.isEmpty() && sheets.contains(q -> q.over)) flushSheets(false, 4);
 lap("유리");         Gl.depthMask(true); Gl.disable(Gl.depthTest); Gl.enable(Gl.blend); Blending.normal.apply();
         if(ms) canvas.resolve(scene); scene.end(); Meter.copied();
         boolean glowing = hazy && glow(w, h); Gl.activeTexture(Gl.texture0); lap("번짐");
