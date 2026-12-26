@@ -521,7 +521,7 @@ public class Scene{
         float high = 1f; boolean legs = cargo instanceof Legsc; for(int i = 0; i < cargoEnd; i++){ Cmd q = cs.items[i]; Relief f = q.e == null ? null : q.e.relief; if(f != null && f.unit) high = Math.max(high, (q.e.ghost ? f.peak - f.edge : f.peak + (legs && limb(f) ? 4.4f : 0f)) * T); }
         if(kind == unit){ cargoFit = Math.min(1f, Math.max(alt - 1f, 1f) / high); cargoZ = alt - high * cargoFit; }
         else if(hull != null && hull.floor > 0f){ cargoZ = hull.floor * T; cargoFit = Mathf.clamp((hull.peak * T - cargoZ - 0.5f) / high, 0.3f, 1f); }
-        else{ float s = supportCached(c, r, 0.5f, id, 0); cargoZ = Float.isNaN(s) ? Math.max(alt, 0f) : s; }
+        else{ float s = owner instanceof Building b ? under(b.x, b.y) : supportCached(c, r, 0.5f, id, 0); cargoZ = Float.isNaN(s) ? Math.max(alt, 0f) : s; }
     }
 
     /** 궤도 띠: 곧게 편 띠 메시를 고리로 말고, 유닛이 달린 만큼 돌린다. 높이는 몸체와 같은 배율을 쓴다. */
