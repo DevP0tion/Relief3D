@@ -38,7 +38,7 @@ final class Palm{
         });
         Disc look = new Disc((x, y, first) -> { if(!first) cam.swing(x, y); }, false), move = new Disc(null, true);
         look.visible(() -> clear() && cam.on && !Touch3D.fingers()); move.visible(() -> clear() && cam.on && on("r3d-stick", false));
-        look.update(() -> place(look, true)); move.update(() -> { place(move, false); cam.stickX = move.visible ? move.knob.x : 0f; cam.stickY = move.visible ? move.knob.y : 0f; if(!cam.fly && !move.knob.isZero(0.15f) && cam.on){ cam.toggleFly(); ui.showInfoToast("@r3d.fly.touch", 4f); } });
+        look.update(() -> place(look, true)); move.update(() -> { place(move, false); float k = move.visible ? move.knob.len() : 0f; cam.stickX = move.knob.x * k; cam.stickY = move.knob.y * k; if(!cam.fly && !move.knob.isZero(0.15f) && cam.on){ cam.toggleFly(); ui.showInfoToast("@r3d.fly.touch", 4f); } });
         ui.hudGroup.addChild(look); ui.hudGroup.addChild(move);
         ui.hudGroup.fill(t -> { t.name = "r3d-land"; t.bottom().left(); t.visible(() -> move.visible && cam.fly); t.button(Icon.undo, Styles.cleari, cam::home).size(46f).update(b -> t.setTranslation(move.x + move.getWidth() + Scl.scl(4f), move.y)); });
     }

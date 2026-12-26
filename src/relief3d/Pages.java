@@ -30,6 +30,7 @@ public class Pages{
         @Override public boolean isPrepared(){ return true; }
         @Override public void prepare(){}
         @Override public Pixmap consumePixmap(){ return null; }
+        @Override public Pixmap getPixmap(){ return null; } //휴대폰용 게임에서는 인터페이스가 가진 기본 구현이 지워질 수 있어 직접 적는다
         @Override public boolean disposePixmap(){ return false; }
         @Override public int getWidth(){ return w; }
         @Override public int getHeight(){ return h; }
