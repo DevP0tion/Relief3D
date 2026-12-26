@@ -38,7 +38,7 @@ def skinned(m,c,t=.25,gap=.03,low=None):
     q=m.bounding_box(); return clad(m,c,t,gap,(q[2]+q[5])/2 if low is None else low)
 def seam(m,c,w=.12,d=.14):
     """몸체 m의 윗면에 윤곽 c를 따라 얕게 파는 이음매(돌려준 것을 m에서 뺀다)"""
-    ring=S.grow(c,w/2)-S.grow(c,-w/2); return m-(m-m.translate((0,0,-d)))^prism(ring,-60,60)
+    ring=S.grow(c,w/2)-S.grow(c,-w/2); return (m-m.translate((0,0,-d)))^prism(ring,-60,60)
 def tidy(c,least=.12):
     """아주 작은 조각을 버리고 계단에서 생긴 짧은 꺾임을 편 윤곽"""
     c=S.grow(S.grow(c,-.06),.06).simplify(.06); return union2([q for q in c.decompose() if q.area()>least])

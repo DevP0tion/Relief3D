@@ -327,6 +327,7 @@ def store(n):
     """부품 하나와 그 짝을 cache/에 쓴다"""
     r=build(n); tri,t1,t2,o,zt=r; g=window(n,r); W=o.m.shape[1]; D=ROOM[n][2]-ROOM[n][1]; out=[]; k=D/3/float(tri[...,2].max()); tri=tri.copy(); tri[...,2]*=k; zt=zt*k      # 가장 높은 곳이 정확히 확정된 윗면이 되게
     for m in dict.fromkeys((n,o.pair)):
+        if m!=n and os.path.exists(f'cachel/{m}.pkl'): continue      # 조립한 짝은 덮어쓰지 않는다
         t=(tri,t1,t2); M=o.U>0; z=zt
         if m!=n and o.flip: t=turned(tri,t1,t2,W); M=M[:,::-1]; z=z[:,::-1]
         pickle.dump((*t,M.copy(),z.astype(np.float32).copy(),g,(1.,1.),1),open(f'cache/{m}.pkl','wb'),4); out.append(m)

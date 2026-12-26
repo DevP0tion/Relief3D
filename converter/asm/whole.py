@@ -2,10 +2,14 @@
 자리는 게임이 그린 호출(converter/rest.tsv의 draw 줄), 높이는 조립법과 게임이 쓰는 규칙(Scene.stand, tops.txt)에서 온다"""
 import sys,os,copy,json; import numpy as np, batch as B, export as E, recipes, dress as D, look, kit; from PIL import Image,ImageDraw,ImageFont
 C=kit._B; SKIP={'circle','particle','circle-shadow','circle-end'}; BG=np.array([44,34,58])/255
+def own(n,e):
+    """똑같은 그림을 함께 쓰는 이름들 가운데 이 유닛의 것(게임의 Entry.of와 같다)"""
+    q=[t for t in kit.reg if kit.reg[t][1:6]==kit.reg[e][1:6] and (t==n or t.startswith(n+'-'))] if e in kit.reg else []; return e if e in q or not q else min(q,key=len)
 def rows(n):
     L=[l.rstrip('\n').split('\t') for l in open(C+'/rest.tsv',encoding='utf-8')]; L=[a for a in L if a[0]=='draw' and a[1]==n]
     if not L: raise SystemExit(f'{n}: rest.tsv에 없는 이름')
-    return sorted([(float(a[2]),int(a[3]),a[4],*map(float,a[5:13]),int(a[14],16),a[15]=='true') for a in L],key=lambda t:(t[0],t[1]))
+    name={e:own(n,e) for e in {a[4] for a in L}}
+    return sorted([(float(a[2]),int(a[3]),name[a[4]],*map(float,a[5:13]),int(a[14],16),a[15]=='true') for a in L],key=lambda t:(t[0],t[1]))
 def comp(n,half,s=4,cell=True):
     """게임이 그린 호출을 2D로 겹친 원본"""
     N=int(round(half*2*s)); q=np.zeros((N,N,4)); X,Y=np.meshgrid((np.arange(N)+.5)/s-half,half-(np.arange(N)+.5)/s)
@@ -50,11 +54,11 @@ def build(n):
 def over(n,L,out):
     """위에서 본 윤곽을 원본과 겹쳐 견준 그림. 겹침 = 둘 다 있는 넓이 / 어느 하나라도 있는 넓이(팀 색 칸은 뺀다)"""
     import cv2; s=16; T=[(e,o) for e,o in L]; R=rows(n); half=max(max(abs(t[3])+abs(t[5])/2,abs(t[4])+abs(t[6])/2) for t in R if t[2] in kit.reg and t[2] not in SKIP)*1.06; half=max(half,max(np.abs(o.P[...,:2]).max() for _,o in T)*1.03); N=int(half*2*s)
-    a=comp(n,half,s,False)[...,3]>.5; m=np.zeros((len(a),)*2,np.uint8)
+    a=comp(n,half,s,False)[...,3]>.5; m=np.zeros((len(a)*4,)*2,np.uint8)      # 네 배로 그려 줄인다: 채우기가 가장자리를 한 점씩 넓힌다
     for _,o in T:
         q=np.stack([(o.P[...,0]+half)*s,(half-o.P[...,1])*s],-1)
-        for t in np.round(q*16).astype(np.int32): cv2.fillConvexPoly(m,t,1,shift=4)
-    m=m>0; iou=(a&m).sum()/max((a|m).sum(),1); u=look.V(560,560); D0=half/np.tan(np.radians(3)); top=max(float(o.P[...,2].max()) for _,o in T); [u.add(o) for _,o in T]; M=u.shot((0,0,top/2),0,89.99,D0+top/2,6,half*3)
+        for t in np.round(q*64).astype(np.int32): cv2.fillConvexPoly(m,t,1,shift=4)
+    m=m.reshape(len(a),4,len(a),4).mean((1,3))>=.5; iou=(a&m).sum()/max((a|m).sum(),1); u=look.V(560,560); D0=half/np.tan(np.radians(3)); top=max(float(o.P[...,2].max()) for _,o in T); [u.add(o) for _,o in T]; M=u.shot((0,0,top/2),0,89.99,D0+top/2,6,half*3)
     O=Image.fromarray(((comp(n,half,s)[...,:3]+BG*(1-comp(n,half,s)[...,3:])).clip(0,1)*255).astype(np.uint8)).resize((560,560),0); X=np.zeros(a.shape+(3,),np.uint8)+np.array([20,20,24],np.uint8); X[a&m]=(95,95,105); X[a&~m]=(255,70,70); X[m&~a]=(70,150,255); X=Image.fromarray(X).resize((560,560)); B2=Image.blend(O,M,.5)
     c=[cv2.findContours(cv2.resize(a.astype(np.uint8),(560,560),interpolation=0),cv2.RETR_LIST,cv2.CHAIN_APPROX_NONE)[0]]; Q=np.array(M).copy(); cv2.drawContours(Q,c[0],-1,(255,220,60),1); M=Image.fromarray(Q)
     S=Image.new('RGB',(1120,1220),(12,12,14)); g=ImageDraw.Draw(S); f=ImageFont.truetype('C:/Windows/Fonts/malgun.ttf',16) if os.path.exists('C:/Windows/Fonts/malgun.ttf') else ImageFont.load_default()
