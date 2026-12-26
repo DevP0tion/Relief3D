@@ -1038,7 +1038,7 @@ lap("합치기");         msTotal = (Time.nanos() - t0) / 1e6f;
         for(Seq<Group> l : new Seq[]{opaque, drapes, clear, panes}) for(Group g : l){ g.offset = o; if(l == opaque) lit(g, 1f + pad); else stream.put(g.data.items, 0, g.data.size); o += g.data.size; g.r.upload(); }
         for(Seq<Group> l : see.lists) for(Group g : l){ g.offset = o; g.lit = g.data.size / inst; stream.put(g.data.items, 0, g.data.size); o += g.data.size; g.r.upload(); }
         Gpu.flip(stream); statInst = n / inst; fluids.upload(); puffs.upload(); waves.upload(); beams.upload(); cones.upload();
-        Gl.bindBuffer(Gl.arrayBuffer, streamId); Gl.bufferData(Gl.arrayBuffer, Math.max(n, 1) * 4, stream, Gl.streamDraw); Gl.bindBuffer(Gl.arrayBuffer, 0);
+        if(n == 0) return; Gl.bindBuffer(Gl.arrayBuffer, streamId); Gl.bufferData(Gl.arrayBuffer, n * 4, stream, Gl.streamDraw); Gl.bindBuffer(Gl.arrayBuffer, 0); //그릴 것이 없을 때 빈 자료를 올리면 안드로이드가 오류를 낸다
     }
     private final IntSeq rest = new IntSeq();
     /** 한 묶음을 올릴 자리에 옮긴다. 그림자 지도에 드는 것을 앞에 모으되, 가까운 것부터라는 차례는 지킨다. */
