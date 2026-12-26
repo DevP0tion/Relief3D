@@ -42,8 +42,11 @@ def seam(m,c,w=.12,d=.14):
 def tidy(c,least=.12):
     """아주 작은 조각을 버리고 계단에서 생긴 짧은 꺾임을 편 윤곽"""
     c=S.grow(S.grow(c,-.06),.06).simplify(.06); return union2([q for q in c.decompose() if q.area()>least])
-def inlay(m,z,*cs_,gap=.03,deep=.07):
+def inlay(m,z,*cs_,gap=.015,deep=.045):
     """덩어리 하나를 원본의 색 경계로 나눈다: 높이 z(옆면이 시작되는 어깨) 위쪽에서 윤곽마다 조각을 떼어 (남은 몸체, [조각…])를 준다. 겉면이 이어지므로 덧댄 판처럼 들뜨지 않고, 색이 옆벽으로 내려가지 않는다. gap: 이음매 폭의 절반, deep: 이음매 깊이"""
     out=[]; low=m.translate((0,0,-deep))
     for c in map(tidy,cs_): q=prism(c,z,60); out.append(m^prism(S.grow(c,-gap),z,60)); m=(m-q)+(m^low^q)
     return m,out
+def outer(n,d=.4,ease=.22):
+    """외곽선까지 든 원본의 전체 윤곽. 픽셀의 계단을 긴 직선으로 편다(ease가 클수록 많이 편다)"""
+    c=raw(n,d); c=S.grow(S.grow(S.grow(c,ease),-2*ease),ease).simplify(ease*.4); return union2([q for q in c.decompose() if q.area()>.3])
