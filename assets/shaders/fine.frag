@@ -22,7 +22,7 @@ void main(){
     if(u_rock > -0.5 && buried()){ gl_FragColor = vec4(finish(vec3(0.0), v_veil), a); return; }
     if(u_rock > -0.5){ //바위 재질: 그려진 모양 위에 거친 면을 얹는다
         float fw = max(length(dFdx(v_world)), length(dFdy(v_world))), side = smoothstep(0.75, 0.35, n.z), e = max(0.10, fw * 0.7), h; vec4 cr = craggy(v_world, u_rock, side, fw, e); h = cr.x; vec3 g = cr.yzw - n * dot(cr.yzw, n);
-        n = normalize(n - g * 0.60 * (1.0 - smoothstep(0.5, 2.0, fw))); rgb *= 0.88 + 0.24 * noise3(v_world * 0.5) + (h - 0.4) * 0.16; ao *= clamp(0.72 + h * 0.5, 0.5, 1.0);
+        n = normalize(n - g * 0.60 * (1.0 - smoothstep(0.5, 2.0, fw))); rgb *= 0.88 + 0.24 * rockNoise(v_world * 0.5) + (h - 0.4) * 0.16; ao *= clamp(0.72 + h * 0.5, 0.5, 1.0);
     }
     float rough = drape && u_asm < 0.5 ? 0.42 : q.z, metal = drape ? team ? 0.2 : 0.0 : t.a * (1.0 - tube);
     float d = dot(n, u_toSun), s = d > -0.02 ? lit(0.0011) * smoothstep(-0.02, 0.16, d) : 0.0;

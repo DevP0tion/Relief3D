@@ -1,6 +1,6 @@
 //바위 표면. 종류: 0 바위, 1 모래·흙, 2 눈, 3 얼음, 4 포자·이끼, 5 소금, 6 덤불, 7 바늘잎
 float hash3(vec3 p){ p = fract(p * 0.1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }
-float noise3(vec3 p){
+float rockNoise(vec3 p){
     vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); vec2 o = vec2(0.0, 1.0);
     return mix(mix(mix(hash3(i), hash3(i + o.yxx), f.x), mix(hash3(i + o.xyx), hash3(i + o.yyx), f.x), f.y), mix(mix(hash3(i + o.xxy), hash3(i + o.yxy), f.x), mix(hash3(i + o.xyy), hash3(i + o.yyy), f.x), f.y), f.z);
 }
