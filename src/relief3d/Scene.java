@@ -277,14 +277,42 @@ public class Scene{
         return best;
     }
 
+    /** 층 순서로 안정 정렬 */
+    private static void sort(Seq<Cmd> cs){
+        for(int i = 1; i < cs.size; i++){ Cmd c = cs.items[i]; int j = i - 1; while(j >= 0 && cs.items[j].layer > c.layer){ cs.items[j + 1] = cs.items[j]; j--; } cs.items[j + 1] = c; }
+    }
+    private int hullLast; //몸통을 그리는 호출의 번호
+    /** 몸통까지 들어 있는 재해석 형태를 찾는다. 그보다 먼저 그리는 것은 속에 들어앉는다 */
+    private Relief hull(int kind, Block block, Seq<Cmd> cs){
+        Relief hull = null; hullLast = -1;
+        for(int n = 0; n < cs.size; n++){
+            Cmd c = cs.items[n]; c.e = c.rect ? lib.find(c) : null; if(c.e != null && block != null) c.e = c.e.of(block.name); Relief r = c.e == null || c.e.flat ? null : c.e.relief;
+            if(kind == build && block != null && r != null && r.solid && !r.hang && c.w > block.size * 6.4f && c.h > block.size * 6.4f && al(c) > 0.97f && (hull == null || hull == r || r.name.equals(block.name) || r.name.endsWith("-top"))){ hull = r; hullLast = n; }
+        }
+        stirred = false; if(hull != null && hull.asm){ boolean wet = false; for(int n = 0; n < hullLast; n++){ Cmd c = cs.items[n]; if(c.e != null && c.e.fluid || c.rect && c.blend != Blending.additive && (c.e == null || c.e.name.startsWith("fluid-")) && lib.fluid(c) > 0) wet = true; else if(wet && c.e != null && c.e.relief != null && !c.e.flat && c.blend != Blending.additive) stirred = true; } }
+        return hull;
+    }
+    /** 문이 달린 화물 건물의 둘레: 벽이 있는 변은 벽을, 문이 난 변은 바닥과 문기둥을 그린다 */
+    private void fence(Placed yard, Cmd yardCmd, Coat film){
+        for(int side = 0; side < 4; side++){
+            Relief r = yard.r; int gate = yard.gates[side], turn = gate == 0 ? 0 : gate == 1 ? side + 2 & 3 : side; Relief q = gate == 0 ? r.side[side] : gate == 1 ? r.gateIn : r.gateOut; if(q == null) q = r.side[turn = side]; if(q == null) continue; if(q == r.side[side]) turn = 0;
+            float kx = yardCmd.w / (r.w * 0.25f), ky = yardCmd.h / (r.h * 0.25f), a = yardCmd.m00 * kx, b = yardCmd.m01 * ky, d = yardCmd.m10 * kx, f = yardCmd.m11 * ky, co = Geometry.d4x(turn), si = Geometry.d4y(turn);
+            push(group(q, false, false).data, yardCmd.x, yardCmd.y, yard.z0, yard.zs, a * co + b * si, b * co - a * si, d * co + f * si, f * co - d * si, 0f, 0f, yardCmd.color, yardCmd.mix, yard.foot); if(film != null) coat(film, q, 0, yardCmd.x, yardCmd.y, yard.z0, yard.zs, a * co + b * si, b * co - a * si, d * co + f * si, f * co - d * si, 0f, 0f, yard.foot, false);
+        }
+    }
+    /** 전력선이 닿을 테두리의 높이를 적어 둔다 */
+    private void rim(int id, Block block, float cx, float cy){
+        float[] r = new float[16]; float q = block.size * 4f - 1.5f; for(int i = 0; i < 16; i++) r[i] = under(cx + Mathf.cosDeg(i * 22.5f) * q, cy + Mathf.sinDeg(i * 22.5f) * q); rims.put(id, r);
+    }
+
+    //JVM은 바이트코드가 8000을 넘는 메서드를 컴파일하지 않아 열 배쯤 느려진다. 늘릴 때는 따로 떼어 낸다(local/game.ts build가 크기를 살핀다)
     /** 모은 호출을 메시와 평면으로 나눠 배치한다. alt = 바닥 높이, zs = 높이 배율. */
     void resolve(int kind, Block block, Object owner, float cx, float cy, float alt, float zs, int id){
         Seq<Cmd> cs = cap.cmds; if(cs.isEmpty()) return; puffs.begin(kind, block, owner, cx, cy);
-        //층 순서로 안정 정렬
-        for(int i = 1; i < cs.size; i++){ Cmd c = cs.items[i]; int j = i - 1; while(j >= 0 && cs.items[j].layer > c.layer){ cs.items[j + 1] = cs.items[j]; j--; } cs.items[j + 1] = c; }
+        sort(cs);
         stack.clear(); placedUsed = 0; hoopEnd = 0; fluidTop = Float.NaN; tankDone = false; float pane = Float.NaN;
         boolean isLow = block != null && low(block), solid = kind <= unit; float dist = Mathf.dst(cx, cy, cam.eye.x, cam.eye.y); boolean lod = dist > lodDist; float topZ = alt;
-        boolean legs = owner instanceof Legsc; Relief hull = null; int hullLast = -1; boolean placed = false; Placed yard = null; Cmd yardCmd = null; //yard: 문이 달린 화물 건물의 몸통
+        boolean legs = owner instanceof Legsc; boolean placed = false; Placed yard = null; Cmd yardCmd = null; //yard: 문이 달린 화물 건물의 몸통
         Unit digger = kind == unit && owner instanceof Unit u && u.mineTile != null ? u : null; var borer = kind == build && owner instanceof mindustry.world.blocks.production.BeamDrill.BeamDrillBuild b ? b : null; //광석을 캐는 유닛과 채광기
         boolean wired = kind == build && id >= 0 && (block instanceof mindustry.world.blocks.power.PowerNode || block instanceof mindustry.world.blocks.power.BeamNode); Object mender = kind == build && owner instanceof mindustry.world.blocks.units.RepairTurret.RepairPointBuild || kind == unit && owner instanceof Unit m && nurse(m.type) ? owner : null; //전력선을 잇는 건물, 수리기와 수리하는 유닛
         var bridge = kind == build && id >= 0 && !sprites.on && owner instanceof mindustry.world.blocks.distribution.ItemBridge.ItemBridgeBuild q && Spans.mine(block) ? q : null; if(bridge != null) spans.station(bridge); //빛의 다리를 놓는 받침
@@ -293,11 +321,7 @@ public class Scene{
         boolean turning = block instanceof mindustry.world.blocks.defense.turrets.Turret; //포탑 머리는 받침 위에 얹힌 두께만 보인다
         float T = zs, k = kind == effect || kind == bullet ? zs : zs * rel; //T: 전체 배율, k: 굴곡 배율. 몸통은 r.top * (T - k)만큼 들어 올린다
         float away = Mathf.sqrt(dist * dist + (cam.eye.z - alt) * (cam.eye.z - alt)); speck = kind <= prop ? away * dot * 0.6f : 0f; //눈까지의 거리
-        for(int n = 0; n < cs.size; n++){ //hull: 몸통까지 들어 있는 재해석 형태. 그보다 먼저 그리는 것은 속에 들어앉는다
-            Cmd c = cs.items[n]; c.e = c.rect ? lib.find(c) : null; if(c.e != null && block != null) c.e = c.e.of(block.name); Relief r = c.e == null || c.e.flat ? null : c.e.relief;
-            if(kind == build && block != null && r != null && r.solid && !r.hang && c.w > block.size * 6.4f && c.h > block.size * 6.4f && al(c) > 0.97f && (hull == null || hull == r || r.name.equals(block.name) || r.name.endsWith("-top"))){ hull = r; hullLast = n; }
-        }
-        stirred = false; if(hull != null && hull.asm){ boolean wet = false; for(int n = 0; n < hullLast; n++){ Cmd c = cs.items[n]; if(c.e != null && c.e.fluid || c.rect && c.blend != Blending.additive && (c.e == null || c.e.name.startsWith("fluid-")) && lib.fluid(c) > 0) wet = true; else if(wet && c.e != null && c.e.relief != null && !c.e.flat && c.blend != Blending.additive) stirred = true; } }
+        Relief hull = hull(kind, block, cs); int hullLast = this.hullLast;
         Relief whole = hull; hull = lib.capped(block, hull); //머리가 덮는 받침은 꼭지를 자른 것으로 바꾼다
         for(int n = 0; n < cs.size; n++){
             Cmd c = cs.items[n]; float al = alpha(c.color);
@@ -436,13 +460,9 @@ public class Scene{
             hearth = placed && block != null && lib.fire.contains(block.id) ? hull : null; lid = inside && hull.asm && hull.glass != null ? hull : null; int ns = sheets.size; sheet(kind, c, alt, topZ, cx, cy); hearth = lid = null;
             if(sheets.size > ns) sheets.peek().glow = kind == build && c.layer < Layer.power - 0.5f ? c.blend == Blending.additive || e != null && e.flat || !c.rect && block != null && lib.fire.contains(block.id) ? 1f : e != null ? e.glow : 0f : 0f;
         }
-        if(yard != null) for(int side = 0; side < 4; side++){ //벽이 있는 변은 벽을, 문이 난 변은 바닥과 문기둥을 그린다
-            Relief r = yard.r; int gate = yard.gates[side], turn = gate == 0 ? 0 : gate == 1 ? side + 2 & 3 : side; Relief q = gate == 0 ? r.side[side] : gate == 1 ? r.gateIn : r.gateOut; if(q == null) q = r.side[turn = side]; if(q == null) continue; if(q == r.side[side]) turn = 0;
-            float kx = yardCmd.w / (r.w * 0.25f), ky = yardCmd.h / (r.h * 0.25f), a = yardCmd.m00 * kx, b = yardCmd.m01 * ky, d = yardCmd.m10 * kx, f = yardCmd.m11 * ky, co = Geometry.d4x(turn), si = Geometry.d4y(turn);
-            push(group(q, false, false).data, yardCmd.x, yardCmd.y, yard.z0, yard.zs, a * co + b * si, b * co - a * si, d * co + f * si, f * co - d * si, 0f, 0f, yardCmd.color, yardCmd.mix, yard.foot); if(film != null) coat(film, q, 0, yardCmd.x, yardCmd.y, yard.z0, yard.zs, a * co + b * si, b * co - a * si, d * co + f * si, f * co - d * si, 0f, 0f, yard.foot, false);
-        }
+        if(yard != null) fence(yard, yardCmd, film);
         if(kind == build && block != null && heights && !tops.containsKey(block.id)) arc.util.Log.info("TOP @ @ @", block.name, topZ, block.size);
-        if(kind == build && block != null && id >= 0 && block.hasPower && !rims.containsKey(id)){ float[] r = new float[16]; float q = block.size * 4f - 1.5f; for(int i = 0; i < 16; i++) r[i] = under(cx + Mathf.cosDeg(i * 22.5f) * q, cy + Mathf.sinDeg(i * 22.5f) * q); rims.put(id, r); }
+        if(kind == build && block != null && id >= 0 && block.hasPower && !rims.containsKey(id)) rim(id, block, cx, cy);
         if(kind == build && block != null){ tops.put(block.id, topZ); if(!Float.isNaN(pane)) paneZ.put(block.id, pane); }
     }
 
@@ -975,9 +995,9 @@ lap("올리기");         shadow.begin(); depthOn();
         Gl.enable(Gl.blend); Gl.depthMask(false); Blending.normal.apply();
         mesh.bind(); mesh.setUniformf("u_mode", 1f); draw(mesh, drapes, 1); fineOn(1f); draw(fine, drapes, 2); lap("덧그림");
         if(sinking){ flushSheets(false, 3); Gl.enable(Gl.depthTest); Gl.depthMask(false); sinking = false; }
-        if(!pools.isEmpty()){ behind(); Gl.depthMask(true); Blending.normal.apply(); for(int k = split ? 1 : 0; k >= 0; k--){ if(pools.none(k)) continue; use(k == 0 ? near : vast); for(Shader q : new Shader[]{pools.plain, pools.surface}){ waterOn(q, 0f); statTris += pools.draw(q, false, k); } } use(near); Gl.depthMask(false); }
-lap("수면");         if(!fluids.isEmpty()){ Gl.depthMask(true); Blending.normal.apply(); fluidOn(0f); fluids.draw(); Gl.depthMask(false); }
-        Gl.depthMask(true); Blending.normal.apply(); mesh.bind(); mesh.setUniformf("u_mode", 2f); draw(mesh, clear, 1); fineOn(2f); draw(fine, clear, 2); Gl.depthMask(false);
+        if(!pools.isEmpty()){ behind(); Gl.depthMask(true); Blending.normal.apply(); for(int k = split ? 1 : 0; k >= 0; k--){ if(pools.none(k)) continue; use(k == 0 ? near : vast); for(Shader q : new Shader[]{pools.plain, pools.surface}){ waterOn(q, 0f); statTris += pools.draw(q, false, k); } } use(near); Gl.depthMask(false); back2.fresh = false; }
+lap("수면");         if(!fluids.isEmpty()){ Gl.depthMask(true); Blending.normal.apply(); fluidOn(0f); fluids.draw(); Gl.depthMask(false); back2.fresh = false; }
+        Gl.depthMask(true); Blending.normal.apply(); mesh.bind(); mesh.setUniformf("u_mode", 2f); draw(mesh, clear, 1); fineOn(2f); draw(fine, clear, 2); Gl.depthMask(false); if(!clear.isEmpty()) back2.fresh = false;
         see.draw(w * ss, h * ss);
 lap("유체·반투명");         //평면 그림
         if(sprites.on){ sprites.draw(w * ss, h * ss); lap("스프라이트 보기"); }

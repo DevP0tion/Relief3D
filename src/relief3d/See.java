@@ -177,7 +177,7 @@ public class See{
     void draw(int sw, int sh){
         //비친 건물: 한 점의 네 표본 가운데 일부에만 그린다. 순서를 가릴 필요가 없고 깊이도 그대로 쓴다. 표본이 하나뿐이면 망점으로 대신한다
         for(int l = 1; l < 4; l++){
-            Pack p = packs[l]; if(p.isEmpty()) continue; float a = 1f - l * 0.25f; if(sc.ms){ Gl.enable(Gl.sampleCoverage); Gl.sampleCoverage(1f - a, true); }else cut = a;
+            Pack p = packs[l]; if(p.isEmpty()) continue; sc.back2.fresh = false; float a = 1f - l * 0.25f; if(sc.ms){ Gl.enable(Gl.sampleCoverage); Gl.sampleCoverage(1f - a, true); }else cut = a;
             Gl.disable(Gl.blend); Gl.depthMask(true); sc.mesh.bind(); sc.common(sc.mesh); sc.mesh.setUniformf("u_mode", 0f); sc.draw(sc.mesh, p.opaque, 1); sc.fineOn(0f); sc.draw(sc.fine, p.opaque, 2);
             Gl.enable(Gl.blend); Gl.depthMask(false); Blending.normal.apply(); sc.mesh.bind(); sc.mesh.setUniformf("u_mode", 1f); sc.draw(sc.mesh, p.drapes, 1); sc.fineOn(1f); sc.draw(sc.fine, p.drapes, 2);
             if(!p.clear.isEmpty()){ Gl.depthMask(true); Blending.normal.apply(); sc.mesh.bind(); sc.mesh.setUniformf("u_mode", 2f); sc.draw(sc.mesh, p.clear, 1); sc.fineOn(2f); sc.draw(sc.fine, p.clear, 2); Gl.depthMask(false); }

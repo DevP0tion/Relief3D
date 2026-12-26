@@ -121,7 +121,7 @@ public class Sprites extends SpriteBatch{
 
     /** 깊이를 지우고 지형 벽만 다시 새긴다. 그림이 땅, 풀, 물에 묻히거나 땅과 겹쳐 깜박이지 않으면서 벽에는 정확히 가려진다. 색은 이미 칠해져 있으므로 건드리지 않는다. */
     private void walls(){
-        Gl.enable(Gl.depthTest); Gl.depthFunc(Gl.lequal); Gl.depthMask(true); Gl.clearDepthf(1f); Gl.clear(Gl.depthBufferBit); Gl.disable(Gl.blend); Gl.colorMask(false, false, false, false); boolean cliffs = sc.cliffy && !sc.cliffs.isEmpty();
+        sc.back2.fresh = false; Gl.enable(Gl.depthTest); Gl.depthFunc(Gl.lequal); Gl.depthMask(true); Gl.clearDepthf(1f); Gl.clear(Gl.depthBufferBit); Gl.disable(Gl.blend); Gl.colorMask(false, false, false, false); boolean cliffs = sc.cliffy && !sc.cliffs.isEmpty();
         if(sc.see.hole > 0f){ //가려진 곳 보기가 벽에 구멍을 내고 있으면 색을 칠할 때와 같은 셰이더로 새겨야 구멍도 같다
             sc.see.cover(true); sc.mesh.bind(); sc.mesh.setUniformf("u_mode", 0f); sc.draw(sc.mesh, sc.opaque, 1); sc.fineOn(0f); sc.draw(sc.fine, sc.opaque, 2); if(cliffs){ sc.cliffs.shader.bind(); sc.cliffs.draw(sc.cliffs.shader); } sc.see.cover(false);
         }else{
