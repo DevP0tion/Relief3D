@@ -425,7 +425,7 @@ public class Scene{
                     }else
                     if(r.head && block != null && !Float.isNaN(lib.partTop(block, r))){ z = T; z0 = foot = lib.partTop(block, r) * T / tall - r.peak * T; } //포탑 머리: 윗면을 확정된 높이에 맞춘다
                     else
-                    if(r == hull && !placed || r.solid && !r.hang && hull == null && (main || stack.isEmpty())){ z = kind == build && r == hull ? T * lib.low(block) : T; z0 = 0f; foot = ground; placed = true; } //몸통까지 형태에 들어 있다
+                    if(r == hull && !placed || r.solid && !r.hang && hull == null && (main || stack.isEmpty())){ z = T * (kind == build && r == hull ? lib.low(block) : r.low); z0 = 0f; foot = ground; placed = true; } //몸통까지 형태에 들어 있다
                     else if(r.hang){ z = T; z0 = 0f; foot = ground; } //벽에 걸친 뼈대: 땅에서 잰 높이와 다리까지 형태에 들어 있다
                     else if(kind == prop && r.rock >= 0f){ z = T; z0 = 0f; foot = ground; } //바위는 둥근 모양 그대로 키운다
                     else if(block instanceof Conduit){ z0 = (r.name.contains("-top-") ? -0.35f : -1.6f) * T + 2f * up; foot = ground; }
@@ -603,6 +603,7 @@ public class Scene{
         else if(kind == build || kind == prop){
             float s = under(c.x, c.y); if(lid != null){ float f = lid.at((c.x - cx) * 4f + lid.w / 2f, lid.h / 2f - (c.y - cy) * 4f) * hs; if(f > 0f && (Float.isNaN(lid.window) || f < lid.window * hs / 3f)) s = Float.isNaN(s) ? f : Math.max(s, f); } if(hearth != null && c.layer < Layer.power - 0.5f && Math.abs(c.x - cx) + Math.abs(c.y - cy) < 2f) s = Math.max(Float.isNaN(s) ? 0f : s, mouth(hearth, Math.abs(c.w) * 2f) * hs); z = (Float.isNaN(s) ? Math.max(topZ, 0.1f) : s) + (screen ? 0.3f : 0.07f); if(!Float.isNaN(fluidTop)) z = Math.max(z, fluidTop + 0.05f);
             if(c.rect && c.e != null && c.e.name.endsWith("-blur")){ float r = Math.abs(c.w) * 0.36f; for(int i = 0; i < 16; i++) for(int k = 1; k <= 3; k++){ float v = under(c.x + Mathf.cosDeg(i * 22.5f) * r * k / 3f, c.y + Mathf.sinDeg(i * 22.5f) * r * k / 3f); if(!Float.isNaN(v)) z = Math.max(z, v + 0.1f); } }
+            if(c.e != null && c.e.name.endsWith("-team-top")) z += 0.05f * hs; //지뢰의 팀 색: 높이표가 0.05 단위로 내림한 값이라 윗면에 묻히지 않게 그만큼 올린다
             if(c.e != null && c.e.beam && c.layer >= Layer.power - 1.5f){ z = Math.max(topZ, 2f) * 0.6f; face = true; }else
             if(c.layer >= Layer.power - 0.5f){ z = Math.max(topZ, 2f) + 0.5f; face = c.blend == Blending.additive || c.layer >= Layer.bullet - 1f || c.layer <= Layer.power + 0.5f; }
         }else if(kind == unit){

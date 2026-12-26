@@ -37,7 +37,7 @@ GATES={l[:-2] for l in open(B+'/solid.txt').read().split() if l.endswith('@g')};
 LOGI={'bridge-conveyor':9.61,'bridge-conduit':8.89,'phase-conveyor':10.2,'phase-conduit':10.2,'junction':6.78,'duct-router':8.97,'reinforced-bridge-conduit':7.84,'reinforced-liquid-junction':8.79,'surge-router':10.56,'underflow-duct':9.35}      # 한 칸짜리 물류 건물: 0.4까지 따로 만들던 것. 값은 게임에서 잰 이전 판의 높이
 PARTS={'mechanical-drill-rotator':3.2,'mechanical-drill-top':4.8,'pneumatic-drill-rotator':3.2,'pneumatic-drill-top':4.8,'water-extractor-rotator':3.6,'water-extractor-top':6.2,'oil-extractor-rotator':5.4,'oil-extractor-top':6.2,'blast-drill-rotator':4.,'blast-drill-top':6.8,'cultivator-top':5.4,'turbine-condenser-rotator':5.6,'impact-drill-top':8.2,'eruption-drill-top':9.6,'large-cliff-crusher-rotator':5.2,'steam-generator-cap':8.8,'steam-generator-turbine':1.5,'vent-condenser-rotator':3.2,'thruster-top':3.8,'pulverizer-rotator':2.6,'pulverizer-top':9.74}      # 몸통 속이나 위에서 따로 움직이는 부품의 두께. 윗면 높이는 게임의 확정값(tops.txt)
 recipes.PEAK.update(LOGI); recipes.PEAK.update(PARTS); HEADS|=set(PARTS)
-KEEP={'shock-mine'}      # 이전 판의 모양을 그대로 쓰는 것(포탑 머리와 함께)
+KEEP={'shock-mine'}      # 이전 판의 모양을 그대로 쓰는 것(포탑 머리와 함께). 다시 만들지 않을 뿐, 자료는 조립한 것이므로 이름표(asm.txt)에는 넣는다
 RINGS={'phase-conveyor','phase-conduit'}      # 고리가 몸통과 따로 움직이는 건물: 고리는 이름@r로 따로 담는다
 import auto, layered, glob, importlib
 for _f in sorted(glob.glob(os.path.dirname(os.path.abspath(__file__))+'/hand_*.py')):      # 손으로 고친 조립법
@@ -99,7 +99,7 @@ def windows():
     open(p,'w').write(''.join(f'{a} {D_.get(a,"-")}'+(f' {A[a]:.3f}' if a in A else '')+'\n' for a in dict.fromkeys(list(D_)+list(A))))
 def lists():
     """묶음 프로그램(pack.py)이 읽는 이름표: 조립한 것, 머리와 회전체, 몸통, 걸치는 뼈대"""
-    for f,L in(('asm',[n for n in names() if os.path.exists(f'{B}/cache/{n}.pkl')]),('asmhead',HEADS),('asmsolid',set(LOGI)|set(MORE)),('asmhang',HANG)): open(f'{B}/{f}.txt','w').write('\n'.join(sorted(L)))
+    for f,L in(('asm',[n for n in names()+sorted(KEEP) if os.path.exists(f'{B}/cache/{n}.pkl')]),('asmhead',HEADS),('asmsolid',set(LOGI)|set(MORE)),('asmhang',HANG)): open(f'{B}/{f}.txt','w').write('\n'.join(sorted(L)))
     windows()
 if __name__=='__main__':
     N=names() if sys.argv[1:]==['all'] else sys.argv[1:]; [one(n) for n in N]; lists()

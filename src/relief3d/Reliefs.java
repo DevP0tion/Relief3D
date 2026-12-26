@@ -76,7 +76,7 @@ public class Reliefs{
     private final ObjectFloatMap<String> low = new ObjectFloatMap<>();
     /** 포탑 받침의 높이에 곱하는 값: 받침을 낮춘 만큼 머리가 두꺼워지고 전체 높이는 그대로다. */
     public float low(mindustry.world.Block b){ return b == null || low.isEmpty() ? 1f : low.get(b.name, 1f); }
-    private void cap(){ capped.clear(); low.clear(); for(var b : partTops) for(var t : b.value) if(t.key.startsWith("%")) low.put(b.key, t.value); else if(t.key.startsWith("@")){ Relief f = byName.get(t.key.substring(1)); if(f != null && f.solid) capped.put(b.key, f.cut(t.value / 3f)); } }
+    private void cap(){ capped.clear(); low.clear(); for(var b : partTops) for(var t : b.value) if(t.key.startsWith("%")){ low.put(b.key, t.value); Relief f = t.key.endsWith(b.key) ? byName.get(b.key) : null; if(f != null) f.low = t.value; }else if(t.key.startsWith("@")){ Relief f = byName.get(t.key.substring(1)); if(f != null && f.solid) capped.put(b.key, f.cut(t.value / 3f)); } }
     public Relief capped(mindustry.world.Block b, Relief base){ Relief r = b == null || base == null ? null : capped.get(b.name); return r != null && r.name.equals(base.name) ? r : base; }
     /** 덧얹는 부품의 윗면 높이: 전체 높이가 확정된 값에서 벗어나지 않게 한다. 없으면 NaN */
     private final ObjectMap<String, ObjectFloatMap<String>> partTops = new ObjectMap<>(); private final IntMap<ObjectFloatMap<Relief>> partCache = new IntMap<>();

@@ -53,6 +53,7 @@ blast-drill blast-drill-top 15.29
 impact-drill impact-drill-top 15.75
 advanced-launch-pad advanced-launch-pad-pod 17.35
 eruption-drill eruption-drill-top 17.23
+shock-mine %shock-mine 0.25
 # heads
 duo %block-1 0.70
 duo duo 10.31

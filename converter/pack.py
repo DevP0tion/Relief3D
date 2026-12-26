@@ -23,7 +23,7 @@ for d in('cachep','cache','cachew'):      # 통째로 만든 소품이 같은 �
         if g: gs=2 if max(m.shape)>32*4 else 4; ga=half(g[1],gs); items.append((n+'#glass',g[0],ga,np.zeros_like(ga),np.zeros((-(-m.shape[0]//16),-(-m.shape[1]//16)),np.uint8),(m.shape[1]//4,m.shape[0]//4),gs))
 have={i[0] for i in items}; size={i[0]:i[5] for i in items}
 for n in ([] if EXTRA else reg):
-    if '-team' in n and n.split('-team')[0] in have or MARK.search(n) and any(n.startswith(k+'-') for k in size):
+    if '-team' in n and not n.endswith('-team-top') and n.split('-team')[0] in have or MARK.search(n) and any(n.startswith(k+'-') for k in size):
         _,a,b,_,_=BF.decal(n); body=max((k for k in size if n.startswith(k+'-')),key=len); bw,bh=size[body]; py,px=max(bh*4-a.shape[0],0),max(bw*4-a.shape[1],0); a,b=[np.pad(t,((py//2,py-py//2),(px//2,px-px//2),(0,0))) for t in(a,b)]; H,W=a.shape[:2]; q=2 if n.startswith('core-') or MARK.search(n) else 1; sm=lambda t:half(t,2) if q==2 else cv2.resize(t,None,fx=.25,fy=.25,interpolation=cv2.INTER_AREA); items.append((n,np.zeros((0,3,9),np.float32),sm(a),sm(b),np.zeros((-(-H//16),-(-W//16)),np.uint8),(W//4,H//4),q))
 items.sort(key=lambda t:(-t[2].shape[0],-t[2].shape[1])); pages=[]; pos={}; x=y=rowh=0; pg=-1
 for it in items:
