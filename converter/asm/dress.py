@@ -10,6 +10,7 @@ def sph(n,seed=0):
     i=np.arange(n)+.5; r=np.sqrt(i/n); a=i*math.pi*(3-math.sqrt(5)); return np.stack([r*np.cos(a),r*np.sin(a),np.sqrt(1-r*r)],1)
 def frame(n):
     s=np.where(n[:,2]>=0,1.,-1.); a=-1/(s+n[:,2]); b=n[:,0]*n[:,1]*a; return np.stack([1+s*n[:,0]**2*a,s*b,-s*n[:,0]],1),np.stack([b,s+n[:,1]**2*a,-n[:,1]],1)
+GROUND=True
 def cast(sc,o,d): return sc.run(o.astype(np.float32),d.astype(np.float32),query='DISTANCE')
 def scene(P): s=rtcs.EmbreeScene(); TriangleMesh(s,P.astype(np.float32)); return s
 def rays(sc,p,n,k,far,ground=True,rng=None,chunk=24000):
@@ -19,7 +20,7 @@ def rays(sc,p,n,k,far,ground=True,rng=None,chunk=24000):
         q,m=p[i:i+chunk],n[i:i+chunk]; a,b=frame(m); th=rng.random(len(q))*2*np.pi; c,s=np.cos(th)[:,None],np.sin(th)[:,None]; a,b=a*c+b*s,b*c-a*s
         d=(D[None,:,0:1]*a[:,None]+D[None,:,1:2]*b[:,None]+D[None,:,2:3]*m[:,None]).reshape(-1,3); o=np.repeat(q+m*.03,k,0); t=np.asarray(cast(sc,o,d)); hit=t<1e6
         v=np.where(hit,np.clip(t/far,0,1)**.7,1.) if far else np.where(hit,0.,1.)
-        if ground:
+        if ground and GROUND:
             g=(d[:,2]<-1e-4)&(o[:,2]>=0); tg=np.where(g,o[:,2]/np.maximum(-d[:,2],1e-4),1e9); k_=g&(tg<t); v=np.where(k_,(1-.62*np.exp(-tg/2.2)) if far else 0.,v)
         out[i:i+chunk]=v.reshape(len(q),k).mean(1)
     return out

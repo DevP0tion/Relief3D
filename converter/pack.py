@@ -36,7 +36,7 @@ for n,tri in far:       # 멀리서 쓰는 메시와 숲 안쪽 메시: 그림�
     it=next(t for t in items if t[0]==n.split('#')[0]); pos[n]=pos[it[0]]; items.append((n,tri,it[2],it[3],np.zeros((1,1),np.uint8),it[5],it[6]))
 b=io.BytesIO(); b.write(struct.pack('>i',len(items)))
 for n,tri,t1,t2,g,(W,H),s in items:
-    f=tri.reshape(-1,9); nb=n.encode(); b.write(struct.pack('>H',len(nb))+nb+struct.pack('>4h',W,H,g.shape[1],g.shape[0])+g.tobytes()+struct.pack('>bhhB',*pos[n],s|(128 if n in ASM else 0)|(16 if n.split('#')[0] in HEAD else 64 if n.split('#')[0] in SOLID and n not in HANG else 32 if n in HANG else 0))+struct.pack('>i',len(f)))
+    f=tri.reshape(-1,9); nb=n.encode(); b.write(struct.pack('>H',len(nb))+nb+struct.pack('>4h',W,H,g.shape[1],g.shape[0])+g.tobytes()+struct.pack('>bhhB',*pos[n],s|(128 if n in ASM else 0)|(8 if n in ASM and n in UNIT else 0)|(16 if n.split('#')[0] in HEAD else 64 if n.split('#')[0] in SOLID and n not in HANG else 32 if n in HANG else 0))+struct.pack('>i',len(f)))
     for c,q in((0,16),(1,16),(3,16),(4,16),(2,256)): b.write(np.clip(np.round(f[:,c]*q),-32768,32767).astype('>i2').tobytes())
     for c in(6,7,8): b.write(np.clip(np.round(f[:,c]*127),-127,127).astype('>i1').tobytes())
     b.write((np.clip(f[:,5],0,1)*255).astype(np.uint8).tobytes())

@@ -14,7 +14,7 @@ import fine as F, shape as G
 from relief import oklab
 from test3d import get,reg
 UP,PX=F.UP,F.PX; TX=UP*PX
-LINE=np.array([[0x40,0x40,0x49],[0x2d,0x2f,0x39],[0x4a,0x4b,0x53]])      # 게임이 둘러 주는 외곽선 색
+LINE=np.array([[0x40,0x40,0x49],[0x2d,0x2f,0x39],[0x4a,0x4b,0x53],[0x56,0x56,0x66],[0x54,0x54,0x64]])      # 게임이 둘러 주는 외곽선 색
 CONF=json.load(open('heads.json')); SPEC=CONF['parts']; ROOM={}      # 부품: (블록, 밑면, 윗면)
 def sides(p):
     """표에 적힌 이름 하나가 가리키는 그림들. 좌우 짝은 한 이름으로 적는다"""
@@ -347,7 +347,7 @@ def tables():
 if __name__=='__main__' and sys.argv[1:2]==['bake']:
     names=tables(); done=set(); bad=[]; T=0; t0=time.time(); pat=re.compile(sys.argv[2] if len(sys.argv)>2 else '')
     for n in sorted(set(names),key=lambda q:(q.endswith(('-l','-left')),q)):
-        if n in done or not pat.search(n): continue
+        if n in done or not pat.search(n) or os.path.exists(f'cachel/{n}.pkl'): continue
         t=time.time()
         try: m,c,_=store(n); done|=set(m); T+=c*len(m); print(*m,c,'%.1fs'%(time.time()-t),flush=True)
         except Exception as e: bad.append(n); print(n,'실패',repr(e)[:160],flush=True)

@@ -221,7 +221,7 @@ public class Scene{
         for(int i = stack.size - 1; i >= 0; i--){
             Placed p = stack.items[i]; if(!p.r.head && !p.r.asm || p.r.bottom || p.w * c.w <= 0f || Math.abs(p.x - c.x) > 0.4f || Math.abs(p.y - c.y) > 0.4f || !(turn && p.r.w == p.r.h) && (Math.abs(p.m00 - c.m00) > 0.03f || Math.abs(p.m10 - c.m10) > 0.03f)) continue;
             Group g = drape(p.r, p.level == 4 ? 0 : p.level, c, e); if(g.clip == null){ float u = (c.u + c.u2) / 2f, v = (c.v + c.v2) / 2f, du = (c.u2 - c.u) / 2f * p.w / c.w, dv = (c.v2 - c.v) / 2f * p.h / c.h; g.clip = new float[]{Math.min(c.u, c.u2), Math.min(c.v, c.v2), Math.max(c.u, c.u2), Math.max(c.v, c.v2)}; g.tex = new TextureRegion(c.tex, u - du, v - dv, u + du, v + dv); }
-            float kx = p.w / (p.r.w * 0.25f), ky = p.h / (p.r.h * 0.25f); push(g.data, c.x, c.y, p.z0, p.zs, c.m00 * kx, c.m01 * ky, c.m10 * kx, c.m11 * ky, 0f, 0f, c.color, c.mix, p.foot); any = true; if(!p.r.asm) break;
+            float kx = p.w / (p.r.w * 0.25f), ky = p.h / (p.r.h * 0.25f); push(g.data, c.x, c.y, p.z0, p.zs, c.m00 * kx, c.m01 * ky, c.m10 * kx, c.m11 * ky, 0f, 0f, c.color, c.mix, p.foot); if(aloft) g.data.items[g.data.size - 1] = airVeil; any = true; if(!p.r.asm || e != null && e.name.endsWith("-cell")) break; //팀 색 칸은 맨 위의 몸체에만
         }
         return any;
     }
@@ -317,9 +317,9 @@ public class Scene{
     private int hullLast; //몸통을 그리는 호출의 번호
     /** 몸통까지 들어 있는 재해석 형태를 찾는다. 그보다 먼저 그리는 것은 속에 들어앉는다 */
     private Relief hull(int kind, Block block, Object owner, Seq<Cmd> cs){
-        Relief hull = null; hullLast = -1; if(kind == bullet || kind == effect) fans(cs, owner);
+        Relief hull = null; hullLast = cargoEnd = -1; if(kind == bullet || kind == effect) fans(cs, owner);
         for(int n = 0; n < cs.size; n++){
-            Cmd c = cs.items[n]; c.e = c.rect ? lib.find(c) : null; if(c.e != null && block != null) c.e = c.e.of(block.name); Relief r = c.e == null || c.e.flat ? null : c.e.relief;
+            Cmd c = cs.items[n]; c.e = c.rect ? lib.find(c) : null; if(c.e != null && block != null) c.e = c.e.of(block.name); else if(c.e != null && owner instanceof Unit u) c.e = c.e.of(u.type.name); Relief r = c.e == null || c.e.flat ? null : c.e.relief;
             if(kind == build && block != null && r != null && r.solid && !r.hang && c.w > block.size * 6.4f && c.h > block.size * 6.4f && al(c) > 0.97f && (hull == null || hull == r || r.name.equals(block.name) || r.name.endsWith("-top"))){ hull = r; hullLast = n; }
         }
         stirred = false; if(hull != null && hull.asm){ boolean wet = false; for(int n = 0; n < hullLast; n++){ Cmd c = cs.items[n]; if(c.e != null && c.e.fluid || c.rect && c.blend != Blending.additive && (c.e == null || c.e.name.startsWith("fluid-")) && lib.fluid(c) > 0) wet = true; else if(wet && c.e != null && c.e.relief != null && !c.e.flat && c.blend != Blending.additive) stirred = true; } }
@@ -375,6 +375,7 @@ public class Scene{
             }
             if(c.blend != Blending.additive && (e != null && e.shadow || black(c.color) && al < 0.95f) || kind == build && hidden(block, hull, c)) continue; //2D용 가짜 그림자, 본체가 덮는 것
             if(yard != null && e != null && (e.name.startsWith("factory-") && !e.name.startsWith("factory-top") || e.name.endsWith("-side1") || e.name.endsWith("-side2"))){ boolean in = e.name.startsWith("factory-in"); yard.gates[Relief.quarter(in ? -c.m00 : c.m00, in ? -c.m10 : c.m10)] = in ? 1 : 2; continue; } //그쪽 벽을 걷어 낸다
+            aloft = kind == unit && alt > 2f; if(solid && e != null && e.hush) continue; //조립한 부품에는 2D용 외곽선이 필요 없다
             if(e != null && e.loop != null && kind == unit){ tread(c, e.loop, owner, alt, T); continue; }
             if(e != null && !stack.isEmpty() && e.name.equals("tile-logic-display-back")) continue;
             Relief r = e == null || e.flat ? null : e.relief; if(crowned && r != null && r.crown != null) r = r.crown;
@@ -403,18 +404,8 @@ public class Scene{
                 }else if(r.whole && kind != unit){ z = T; z0 = sunk > 0f ? -sunk : 0f; foot = z0;
                 }else if(kind == wall){
                     z = T * rel * 0.6f * wallH; z0 = r.fine() ? r.top * (T * wallH - z) : 3.2f * wallH * T - (2f + r.top) * z; foot = 0f;
-                }else if(kind == unit){
-                    if(legs && r.name.endsWith("-foot")){ z0 = -0.9f; z = 0.8f * T * 0.6f; }
-                    else if(legs && r.name.endsWith("-leg-base")){ z = 0.55f * T * 0.6f; z0 = 2.4f * T; sx = -4.6f * T / Math.max(c.w, 1f); }
-                    else if(legs && r.name.endsWith("-leg")){ z = 0.55f * T * 0.6f; z0 = 3.9f * T; sx = 1.6f * T / Math.max(c.w, 1f); }
-                    else if(legs && r.name.endsWith("-joint")){ z = 0.6f * T * 0.6f; z0 = 4.4f * T; }
-                    else if(r.whole){ z = T; z0 = alt; } //궤도 몸체
-                    else{
-                        float s = supportCached(c, r, 0.6f, id, n), thin = 0.45f + 0.55f * part; boolean first = Float.isNaN(s);
-                        float bottom = legs ? 3.2f * T : alt; z = k * thin;
-                        if(first){ z0 = bottom + r.top * (T - k) * thin * 0.55f + (legs || alt > 1f ? 0f : -0.9f * z); foot = alt > 1f ? z0 + r.seat * z - 1.25f * T : bottom; }
-                        else{ z0 = s + (0.5f + 0.6f * part) * T * 0.62f - (r.fine() ? r.seat : 2f) * z; if(r.fine()) foot = s - 0.25f; }
-                    }
+                }else if(kind == unit || r.unit && kind != bullet){
+                    stand(kind, c, r, e.ghost, legs, alt, T, k, part, id, n, owner, hull, cs); z0 = uz0; z = uz; sx = usx; sy = 0f; foot = ufoot;
                     if(outline) z0 -= 0.3f;
                 }else{
                     boolean main = block != null && (r.name.equals(block.name) || e.ghost); if(main) for(int i = 0; i < stack.size; i++){ Placed p = stack.items[i]; if(!p.r.bottom && p.w > c.w * 0.85f && p.h > c.h * 0.85f){ main = false; break; } }
@@ -482,7 +473,7 @@ public class Scene{
                     continue;
                 }
             }
-            if(c.rect && kind == build && (c.blend == Blending.additive || e != null && e.flat && !e.beam) && !plain(c) && glowOn(c, e)) continue;
+            if(c.rect && (kind == unit ? e != null && e.worn : kind == build && (cargoEnd > 0 && e != null && e.worn || c.blend == Blending.additive || e != null && e.flat && !e.beam)) && !plain(c) && glowOn(c, e)) continue;
             if(inside && stack.isEmpty()) topZ = Math.max(topZ, level(hull, T));
             if(inside && c.rect && plain(c) && !Float.isNaN(hull.mouth)){ float lim = (hull.mouth * block.size * 4f + 0.6f) * 2f; c.w = Mathf.clamp(c.w, -lim, lim); c.h = Mathf.clamp(c.h, -lim, lim); } //껍데기 속에 까는 색판은 구멍으로 보이는 만큼만
             if(kind == build && block != null && !stack.isEmpty() && !lib.fire.contains(block.id) && c.layer < Layer.shields - 0.5f && plain(c)){ //건물 위로 퍼지는 고리와 선: 한 고리는 한 높이에 눕힌다
@@ -497,6 +488,40 @@ public class Scene{
         if(kind == build && block != null && heights && !tops.containsKey(block.id)) arc.util.Log.info("TOP @ @ @", block.name, topZ, block.size);
         if(kind == build && block != null && id >= 0 && block.hasPower && !rims.containsKey(id)) rim(id, block, cx, cy);
         if(kind == build && block != null){ tops.put(block.id, topZ); if(!Float.isNaN(pane)) paneZ.put(block.id, pane); }
+    }
+
+    private float uz0, uz, usx, ufoot, cargoZ, cargoFit; private boolean aloft; private Unit cargo; private int cargoEnd = -1; //cargo: 건물이나 수송 유닛에 실린 유닛
+    /** 유닛 부품이 서는 자리. 조립한 부품은 높이가 형태에 들어 있다(땅이나 떠 있는 높이에서 잰 값). 결과는 u로 시작하는 칸에 둔다 */
+    private void stand(int kind, Cmd c, Relief r, boolean ghost, boolean legs, float alt, float T, float k, float part, int id, int n, Object owner, Relief hull, Seq<Cmd> cs){
+        float z0, z = k, sx = 0f, foot = 1e6f; String name = owner instanceof Unit u ? u.type.name : "";
+        if(r.unit && cargoEnd < 0 && (kind != unit || owner instanceof Payloadc)) load(kind, c, r, alt, T, id, owner, hull, cs);
+        boolean held = r.unit && (kind != unit || n < cargoEnd); if(held){ alt = cargoZ; T *= cargoFit; legs = cargo instanceof Legsc; name = cargo == null ? "" : cargo.type.name; }
+        boolean limb = legs && limb(r);
+        if(r.unit && !limb){ z = T; z0 = !ghost ? alt + lib.lift(name, r.name) * T / tall : held ? alt - r.edge * T : alt - r.peak * T; } //완성 그림은 몸체만 있으므로 바닥에 붙인다
+        else if(legs && r.name.endsWith("-foot")){ z0 = -0.9f; z = 0.8f * T * 0.6f; }
+        else if(legs && r.name.endsWith("-leg-base")){ z = 0.55f * T * 0.6f; z0 = 2.4f * T; sx = -4.6f * T / Math.max(c.w, 1f); }
+        else if(legs && r.name.endsWith("-leg")){ z = 0.55f * T * 0.6f; z0 = 3.9f * T; sx = 1.6f * T / Math.max(c.w, 1f); }
+        else if(legs && r.name.endsWith("-joint")){ z = 0.6f * T * 0.6f; z0 = 4.4f * T; }
+        else if(r.whole){ z = T; z0 = alt; } //궤도 몸체
+        else{
+            float s = supportCached(c, r, 0.6f, id, n), thin = 0.45f + 0.55f * part; boolean first = Float.isNaN(s);
+            float bottom = legs ? 3.2f * T : alt; z = k * thin;
+            if(first){ z0 = bottom + r.top * (T - k) * thin * 0.55f + (legs || alt > 1f ? 0f : -0.9f * z); foot = alt > 1f ? z0 + r.seat * z - 1.25f * T : bottom; }
+            else{ z0 = s + (0.5f + 0.6f * part) * T * 0.62f - (r.fine() ? r.seat : 2f) * z; if(r.fine()) foot = s - 0.25f; }
+        }
+        if(r.unit && limb){ z = T; if(held) z0 += alt; if(sx != 0f) sx *= Math.max(c.w, 1f) / (r.w * 0.25f); }
+        uz0 = z0; uz = z; usx = sx; ufoot = foot;
+    }
+    private static boolean limb(Relief r){ return r.name.endsWith("-foot") || r.name.endsWith("-leg-base") || r.name.endsWith("-leg") || r.name.endsWith("-joint"); }
+    /** 실린 유닛이 설 바닥과 높이의 비율. 건물 속에서는 지붕보다 높지 않게, 수송 유닛 밑에서는 땅에 닿지 않게 높이만 줄인다 */
+    private void load(int kind, Cmd c, Relief r, float alt, float T, int id, Object owner, Relief hull, Seq<Cmd> cs){
+        mindustry.world.blocks.payloads.Payload p = owner instanceof Payloadc q ? q.hasPayload() ? q.payloads().first() : null : owner instanceof Building b ? b.getPayload() : null;
+        cargo = p instanceof UnitPayload q ? q.unit : null; cargoEnd = cs.size; cargoZ = 0f; cargoFit = 1f; if(kind == unit && cargo == null){ cargoEnd = 0; return; }
+        if(kind == unit) for(int i = 0; i < cs.size; i++){ Cmd q = cs.items[i]; if(q.e != null && q.e.name.startsWith(((Unit)owner).type.name) && !black(q.color)){ cargoEnd = i; break; } } //제 몸은 실은 것 다음에 그린다
+        float high = 1f; boolean legs = cargo instanceof Legsc; for(int i = 0; i < cargoEnd; i++){ Cmd q = cs.items[i]; Relief f = q.e == null ? null : q.e.relief; if(f != null && f.unit) high = Math.max(high, (q.e.ghost ? f.peak - f.edge : f.peak + (legs && limb(f) ? 4.4f : 0f)) * T); }
+        if(kind == unit){ cargoFit = Math.min(1f, Math.max(alt - 1f, 1f) / high); cargoZ = alt - high * cargoFit; }
+        else if(hull != null && hull.floor > 0f){ cargoZ = hull.floor * T; cargoFit = Mathf.clamp((hull.peak * T - cargoZ - 0.5f) / high, 0.3f, 1f); }
+        else{ float s = supportCached(c, r, 0.5f, id, 0); cargoZ = Float.isNaN(s) ? Math.max(alt, 0f) : s; }
     }
 
     /** 궤도 띠: 곧게 편 띠 메시를 고리로 말고, 유닛이 달린 만큼 돌린다. 높이는 몸체와 같은 배율을 쓴다. */

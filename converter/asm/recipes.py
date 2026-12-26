@@ -1,6 +1,7 @@
 """건물마다 부품을 만들어 조립하는 방법. 부품의 윤곽은 원본 그림의 색 구역에서 가져오고, 높이는 확정된 전체 높이 안에서 나눈다"""
 import numpy as np, math, os
-import kit, forge as S
+import kit, forge as S, json
+_c=os.getcwd(); os.chdir(kit._B); import heads; os.chdir(_c)
 from forge import *
 from dress import Part
 T,G=.42,.03                 # 덧댄 판의 두께, 판과 몸체 사이의 틈(유닛)
@@ -14,12 +15,17 @@ def b(*names):
 PEAK={}
 for l in open(__import__('os').path.dirname(__import__('os').path.dirname(__import__('os').path.abspath(__file__)))+'/peak03.txt'):
     _,p,z=l.split(); PEAK.setdefault(p,float(z))
+PEAK.update({n:v[2]-v[1] for n,v in heads.ROOM.items()}); UNIT=set(json.load(open(kit._B+'/units.json'))); TURN=UNIT|set(heads.ROOM)-{'radar'}
+LIFT={}      # 다른 유닛의 부품을 함께 쓰는 유닛: {유닛: {부품: 올리거나 내릴 높이}}
+def plain(n):
+    """외곽선을 지운 그림. 그림 전체가 외곽선 색인 부품은 그대로 둔다(None)"""
+    a=heads.strip(n); return a if (a[...,3]>127).sum()>.2*(kit.get(n)[...,3]>127).sum() else None
 def oct_(r,s): r,s=r/4,s/4; return C([np.array([[r,-s],[r,s],[s,r],[-s,r],[-r,s],[-r,-s],[-s,-r],[s,-r]],float)])     # 변까지 r, 변의 반길이 s(픽셀)
 def pp(*xy): return C([np.array(xy,float)/4]) if S.C([np.array(xy,float)/4]).area()>0 else C([np.array(xy[::-1],float)/4])     # 가운데가 0,0인 픽셀 좌표(위가 +)
 class Rig:
     def __init__(r,name,gate=False,only=None):
         r.only=only      # 'ring': 게임에서 따로 움직이는 고리만
-        r.k=kit.Kit(name); r.name=name; r.gate=gate; r.glass=False; r.H=PEAK.get(name,10.); r.P=[]; r.W=r.k.W/8
+        r.k=kit.Kit(name,plain(name),1) if name in TURN else kit.Kit(name); r.name=name; r.gate=gate; r.glass=r.air=False; r.H=PEAK.get(name,10.); r.P=[]; r.W=r.k.W/8
     def add(r,name,m,col,out=(0,0,0),b=.16,rough=.42,metal=.75,**kw):
         if m.is_empty() or m.volume()<1e-4: return
         r.P.append(Part(name,m,r.k.rgb(col) if isinstance(col,str) else col,rough,metal,b,out,**kw))

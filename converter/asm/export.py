@@ -46,7 +46,7 @@ for _f in sorted(glob.glob(os.path.dirname(os.path.abspath(__file__))+'/hand_*.p
     else:
         import side as _s; _m=sys.modules[os.path.basename(_f)[:-3]]; [_s.KIT.setdefault(_k,_v) for _k,_v in getattr(_m,'MY',{}).items()]
 MORE={'vent-condenser-bottom':5.6}; recipes.PEAK.update(MORE); HANG={'vent-condenser'}      # 다른 층이 몸통인 건물의 받침, 벽 위에 걸쳐지는 뼈대
-GLARE={'spore-press':'spore-press-top','slag-incinerator':'slag-incinerator-top'}      # 창 위에 따로 그려진 유리 반사 줄
+GLARE={'wave':'wave-top','tsunami':'tsunami-top','sublimate':'sublimate-top','spore-press':'spore-press-top','slag-incinerator':'slag-incinerator-top'}      # 창 위에 따로 그려진 유리 반사 줄
 def names():
     """조립할 그림 전부. 문이 달린 건물은 문이 열린 모양도"""
     L=[l for l in open(B+'/solid.txt').read().split() if '@' not in l]+[n for n in recipes.BOOK]; L+=list(auto.FRAMES)+list(LOGI)+list(PARTS)+list(MORE); L=sorted(set(n for n in L if n in kit.reg)-KEEP); return [x for n in L for x in((n,n+'@g') if n in GATES else (n,n+'@r') if n in RINGS else (n,))]
@@ -57,6 +57,7 @@ def assemble(r):
     else:
         auto.build(r)
         if r.gate: auto.gate(r)
+    D.GROUND=not r.air
 def well(r,p,m,z):
     """유리가 깊은 우물 바닥에 깔리지 않게, 조립법이 창 높이(r.win)를 정해 준 건물은 유리를 그 높이에 놓고 우물 전체를 덮는다"""
     from scipy import ndimage as ndi
@@ -89,7 +90,7 @@ def windows():
     p=__import__('os').path.dirname(__import__('os').path.dirname(__import__('os').path.abspath(__file__)))+'/../assets/window.txt'; D_={l.split()[0]:l.split()[1] for l in open(p) if l.strip() and l.split()[1]!='-'}; A={}
     def inner(h): cc,_=ndi.label(h); return (cc>0)&~np.isin(cc,list(set(np.unique(np.concatenate([cc[0],cc[-1],cc[:,0],cc[:,-1]])))))
     for n in open(B+'/asm.txt').read().split():
-        if '@' in n or n in HEADS: continue
+        if '@' in n or n in HEADS or n in recipes.TURN or n in KEEP: continue
         c=pickle.load(open(f'{B}/cache/{n}.pkl','rb')); m,z=c[3],c[4]; cc,_=ndi.label(~m); rim=set(np.unique(np.concatenate([cc[0],cc[-1],cc[:,0],cc[:,-1]]))); hole=(cc>0)&~np.isin(cc,list(rim)); D_.pop(n,None)
         if os.path.exists(f'{B}/win/{n}.txt'): D_[n]=open(f'{B}/win/{n}.txt').read()
         elif hole.sum()>=40:       # 구멍이 여럿이면 가장 낮은 테에 맞춘다(속의 유체와 부품이 낮은 구멍 위로 떠오르지 않게)
@@ -97,9 +98,13 @@ def windows():
         a=kit.get(n)[...,3]; ys,xs=np.where(inner(a<100)); H,W=a.shape       # 원본 그림에서 뚫린 자리가 가운데에서 얼마나 먼 곳까지 있는지(반너비에 대한 비율)
         if len(xs)>3: A[n]=float(max(abs(xs+.5-W/2).max()/(W/2),abs(ys+.5-H/2).max()/(H/2)))
     open(p,'w').write(''.join(f'{a} {D_.get(a,"-")}'+(f' {A[a]:.3f}' if a in A else '')+'\n' for a in dict.fromkeys(list(D_)+list(A))))
+def lifts():
+    """함께 쓰는 부품의 높이 차이를 tops.txt의 # heads 앞에 적는다(heads.py는 # heads 뒤만 다시 쓴다)"""
+    p=B+'/../assets/tops.txt'; L=open(p).read().rstrip('\n').split('\n'); i=L.index('# heads') if '# heads' in L else len(L); j=L.index('# units') if '# units' in L else i
+    U=[f'{u} {n} {v:.2f}' for u,q in sorted(recipes.LIFT.items()) for n,v in sorted(q.items())]; open(p,'w').write('\n'.join(L[:j]+(['# units']+U if U else [])+L[i:])+'\n')
 def lists():
     """묶음 프로그램(pack.py)이 읽는 이름표: 조립한 것, 머리와 회전체, 몸통, 걸치는 뼈대"""
-    for f,L in(('asm',[n for n in names()+sorted(KEEP) if os.path.exists(f'{B}/cache/{n}.pkl')]),('asmhead',HEADS),('asmsolid',set(LOGI)|set(MORE)),('asmhang',HANG)): open(f'{B}/{f}.txt','w').write('\n'.join(sorted(L)))
-    windows()
+    for f,L in(('asm',[n for n in names()+sorted(KEEP) if os.path.exists(f'{B}/{"cache" if "@" in n else "cachel"}/{n}.pkl')]),('asmhead',HEADS),('asmsolid',set(LOGI)|set(MORE)),('asmhang',HANG)): open(f'{B}/{f}.txt','w').write('\n'.join(sorted(L)))
+    windows(); lifts()
 if __name__=='__main__':
     N=names() if sys.argv[1:]==['all'] else sys.argv[1:]; [one(n) for n in N]; lists()

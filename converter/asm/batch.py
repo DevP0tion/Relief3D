@@ -33,7 +33,7 @@ def view(n,r,o,msg,w=440,h=380):
     """채점용 그림: 원본 | 바로 위에서 | 부품마다 다른 색 / 비스듬히 두 방향"""
     global FONT; from PIL import ImageFont
     if FONT is None:
-        import glob; f=[x for x in glob.glob('/usr/share/fonts/**/*.[to]t[fc]',recursive=True) if 'CJK' in x or 'Nanum' in x]; FONT=ImageFont.truetype(f[0],17) if f else ImageFont.load_default()
+        import glob; f=[x for x in glob.glob('/usr/share/fonts/**/*.[to]t[fc]',recursive=True) if 'CJK' in x or 'Nanum' in x]+glob.glob('C:/Windows/Fonts/malgun.ttf'); FONT=ImageFont.truetype(f[0],17) if f else ImageFont.load_default()
     v=V.setdefault('a',None) or look.V(420,420); V['a']=v; u=V.setdefault('b',None) or look.V(630,470); V['b']=u; R=max(r.k.W,r.k.H)/8; top=float(o.P[...,2].max()); d=max(R*6.4,top*3.4,30 if R<5 else 0); c=top*.4
     v.clear(); v.add(o); D0=R*1.12/np.tan(np.radians(3)); ov=v.shot((0,0,top*.5),0,89.99,D0+top*.5,6,R*3); v.clear(); v.add(byid(o)); iv=v.shot((0,0,c),25,42,d*1.04)
     u.clear(); u.add(o); cc=top*.46; s1=u.shot((0,0,cc),0,5,d*.86); s2=u.shot((0,0,cc),38,10,d*.88); a=u.shot((0,0,c),25,36,d*.93); b=u.shot((0,0,c),-32,54,d*.93); im=Image.new('RGB',(1260,1390),(12,12,14)); g=ImageDraw.Draw(im); g.text((8,3),msg,fill=(255,230,120),font=FONT); im.paste(sprite(r,420),(0,28)); im.paste(ov,(420,28)); im.paste(iv,(840,28)); im.paste(s1,(0,450)); im.paste(s2,(630,450)); im.paste(a,(0,920)); im.paste(b,(630,920))
