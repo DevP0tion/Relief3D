@@ -65,6 +65,12 @@ public class Cam3D extends Camera{
         float nx = 2f * x / Core.graphics.getWidth() - 1f, ny = 2f * y / Core.graphics.getHeight() - 1f; Mat3D.prj(a.set(nx, ny, -1f), cam.invProjectionView); Mat3D.prj(b.set(nx, ny, 0.5f), cam.invProjectionView); b.sub(a).nor(); if(b.z > -0.02f) return false; float t = -a.z / b.z; hit.set(a.x + b.x * t, a.y + b.y * t); return true;
     }
 
+    /** 마우스가 가리키는 선이 높이 z를 지나는 자리. 눈앞에서 만나지 않으면 false */
+    public boolean under(float z, Vec2 out){
+        float nx = 2f * Core.input.mouseX() / Core.graphics.getWidth() - 1f, ny = 2f * Core.input.mouseY() / Core.graphics.getHeight() - 1f; Mat3D.prj(a.set(nx, ny, -1f), cam.invProjectionView); Mat3D.prj(b.set(nx, ny, 0.5f), cam.invProjectionView); b.sub(a);
+        float t = (z - a.z) / b.z; out.set(a.x + b.x * t, a.y + b.y * t); return t > 0f && t < 1e6f;
+    }
+
     public void control(){
         if(!on) return;
         boolean typing = Core.scene.hasField() || Core.scene.hasDialog() || ui.chatfrag.shown();
