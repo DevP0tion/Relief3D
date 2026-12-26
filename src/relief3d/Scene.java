@@ -59,14 +59,14 @@ public class Scene{
 
     /** 같은 메시와 그림을 쓰는 인스턴스 묶음. */
     static final boolean heights = System.getProperty("h.tops") != null; //점검용: 부품 높이를 로그에 적는다
-    static class Group{ float[] clip; Color team; int face; float glow; Relief r; TextureRegion tex; int level; boolean drape; Blending blend = Blending.normal; final FloatSeq data = new FloatSeq(); int offset, lit, home, stamp, mark; } //lit: 앞에서부터 그림자 지도에 드는 개수
+    static class Group{ boolean coat; float[] clip; Color team; int face; float glow; Relief r; TextureRegion tex; int level; boolean drape; Blending blend = Blending.normal; final FloatSeq data = new FloatSeq(); int offset, lit, home, stamp, mark; } //lit: 앞에서부터 그림자 지도에 드는 개수
     static class Sheet{ boolean deep; float glow; Texture tex; Blending blend; float layer; int order; boolean depth; final float[] v = new float[28]; }
     static class Placed{ int level; Relief r; float x, y, z0, zs, i00, i01, i10, i11, w, h, m00, m10; float top, foot; boolean yard; final int[] gates = new int[4]; }
     static class Chunk{ final int cx, cy; Chunk(int x, int y){ cx = x; cy = y; } final ObjectMap<Relief, FloatSeq> data = new ObjectMap<>(), lod = new ObjectMap<>(); boolean dirty = true, fresh = true; final IntSeq lots = new IntSeq(), wide = new IntSeq(); float reach, brim = 9f, off, turn; int mark; boolean moved = true, stale, seen, whole; Kept kept; } //lots: 지형 벽이 아닌 블록이 놓인 칸, wide: 그중 제 칸 밖 멀리까지 그리는 것(보호막, 전력선, 다리), reach: 그 블록들이 칸 밖으로 나가는 폭, brim: 블록의 몸만 쳤을 때의 폭, seen: 네모 자체가 화면에 드는지, whole: 네모가 화면과 표시 거리 안에 통째로 드는지(건물을 하나하나 거를 필요가 없다)
 
     final Seq<Group> panes = new Seq<>(), opaque = new Seq<>(), clear = new Seq<>(), drapes = new Seq<>();
     final ObjectMap<Relief, Group[]> groupOf = new ObjectMap<>();
-    final ObjectMap<Relief, LongMap<Group>> drapeOf = new ObjectMap<>();
+    final ObjectMap<Relief, LongMap<Group>> drapeOf = new ObjectMap<>(); private final ObjectMap<Relief, Group[]> coatOf = new ObjectMap<>();
     final Seq<Sheet> sheets = new Seq<>(), sheetPool = new Seq<>(true, 1024, Sheet.class); int sheetUsed;
     final Seq<Placed> stack = new Seq<>(true, 32, Placed.class), placedPool = new Seq<>(true, 32, Placed.class); int placedUsed;
     final LongMap<Float> supports = new LongMap<>();
@@ -176,6 +176,37 @@ public class Scene{
         see.note(g, 1); return g;
     }
 
+    // ------------------------------------------------------------ 한 색으로 덮는 효과
+
+    /** 건물이나 유닛을 한 색으로 덮었다가 지우는 효과(수리, 본진 강화, 조종 시작). 게임은 위에서 본 그림을 덮지만, 입체에서는 그 모델의 모든 면에 같은 색을 입힌다. used: 이번 프레임에 모델에 입혔는지 */
+    static class Coat{ float color, mix; boolean used; }
+    private final IntMap<Coat> coats = new IntMap<>(); private final Seq<Group> films = new Seq<>(); static final int nobody = Integer.MIN_VALUE;
+    /** 이 효과가 덮는 것의 번호. 건물은 놓인 칸, 유닛은 음수 */
+    static int target(EffectState s){
+        if(s.data instanceof Block b){ Building q = world.buildWorld(s.x, s.y); return q != null && q.block == b && Math.abs(q.x - s.x) + Math.abs(q.y - s.y) < 1f ? q.pos() : nobody; }
+        if(s.data instanceof BlockUnitc u) return u.tile() == null ? nobody : u.tile().pos();
+        return s.data instanceof Unit u && u.isAdded() ? -1 - u.id : nobody;
+    }
+    /** 이 효과가 통째로 그리는 건물이나 유닛의 그림(위에서 본 모습). 없으면 null */
+    static TextureRegion portrait(EffectState s){
+        return s.data instanceof Block b ? b.fullIcon : s.data instanceof BlockUnitc u ? u.tile() == null ? null : u.tile().block.fullIcon : s.data instanceof Unit u ? u.type.fullIcon : s.data instanceof mindustry.type.UnitType t ? t.fullIcon : s.data instanceof mindustry.world.blocks.units.UnitAssembler.YeetData y ? y.item.fullIcon : null;
+    }
+    static boolean shows(Cmd c, TextureRegion r){ return c.rect && c.tex == r.texture && Math.abs(Math.min(c.u, c.u2) - Math.min(r.u, r.u2)) < 1e-5f && Math.abs(Math.min(c.v, c.v2) - Math.min(r.v, r.v2)) < 1e-5f && Math.abs(Math.abs(c.u2 - c.u) - Math.abs(r.u2 - r.u)) < 1e-5f; }
+    /** 건물과 유닛을 입체로 바꾸기 전에, 지금 색으로 덮이는 것을 모은다. */
+    private void coats(){
+        coats.clear(); films.clear();
+        for(Drawc d : Groups.draw){
+            if(!(d instanceof EffectState s) || s.data == null) continue; int k = target(s); TextureRegion r = k == nobody ? null : portrait(s); if(r == null) continue;
+            cap.begin(); s.draw(); Draw.reset();
+            for(int i = 0; i < cap.cmds.size; i++){ Cmd c = cap.cmds.items[i]; if(alpha(c.mix) < 0.97f || !shows(c, r)) continue; Coat o = coats.get(k); if(o == null) coats.put(k, o = new Coat()); if(alpha(c.color) > alpha(o.color)){ o.color = c.color; o.mix = c.mix; } }
+        }
+    }
+    private void coat(Coat o, Relief r, int level, float x, float y, float z, float zs, float m00, float m01, float m10, float m11, float sx, float sy, float foot, boolean air){
+        o.used = true; if(alpha(o.color) <= 0.01f) return; int l = level == 4 ? 0 : level; Group[] a = coatOf.get(r); if(a == null) coatOf.put(r, a = new Group[4]); Group g = a[l];
+        if(g == null){ TextureRegion w = Core.atlas.white(); float u = (w.u + w.u2) / 2f, v = (w.v + w.v2) / 2f; g = a[l] = new Group(); g.r = r; g.level = l; g.drape = g.coat = true; g.tex = new TextureRegion(w.texture, u, v, u, v); g.glow = 0.6f; }
+        g.home = 1; if(g.data.isEmpty()) films.add(g); touch(g); see.note(g, 1); push(g.data, x, y, z, zs, m00, m01, m10, m11, sx, sy, o.color, o.mix, foot); if(air) g.data.items[g.data.size - 1] = airVeil;
+    }
+
     /** 덧그림이 이 부품과 같은 자리, 같은 크기, 같은 방향(대칭이면 90도 돌린 것도)인지 */
     static boolean same(Placed p, Cmd c, Reliefs.Entry e){
         return Math.abs(p.x - c.x) < 0.4f && Math.abs(p.y - c.y) < 0.4f && (e != null && e.decal != null && p.r.fine() && c.w < p.w + 0.6f && c.h < p.h + 0.6f || Math.abs(Math.abs(p.w) - Math.abs(c.w)) < 0.6f && Math.abs(Math.abs(p.h) - Math.abs(c.h)) < 0.6f)
@@ -254,6 +285,8 @@ public class Scene{
         boolean legs = owner instanceof Legsc; Relief hull = null; int hullLast = -1; boolean placed = false; Placed yard = null; Cmd yardCmd = null; //yard: 문이 달린 화물 건물의 몸통
         Unit digger = kind == unit && owner instanceof Unit u && u.mineTile != null ? u : null; var borer = kind == build && owner instanceof mindustry.world.blocks.production.BeamDrill.BeamDrillBuild b ? b : null; //광석을 캐는 유닛과 채광기
         boolean wired = kind == build && id >= 0 && (block instanceof mindustry.world.blocks.power.PowerNode || block instanceof mindustry.world.blocks.power.BeamNode); Object mender = kind == build && owner instanceof mindustry.world.blocks.units.RepairTurret.RepairPointBuild || kind == unit && owner instanceof Unit m && nurse(m.type) ? owner : null; //전력선을 잇는 건물, 수리기와 수리하는 유닛
+        Coat film = coats.isEmpty() ? null : kind == build && id >= 0 && owner instanceof Building q ? coats.get(q.pos()) : kind == unit && owner instanceof Unit q ? coats.get(-1 - q.id) : null; //이 모델을 덮는 색
+        TextureRegion icon = kind == effect && owner instanceof EffectState s && s.data != null ? portrait(s) : null; Coat done = icon == null || coats.isEmpty() ? null : coats.get(target((EffectState)owner));
         boolean turning = block instanceof mindustry.world.blocks.defense.turrets.Turret; //포탑 머리는 받침 위에 얹힌 두께만 보인다
         float T = zs, k = kind == effect || kind == bullet ? zs : zs * rel; //T: 전체 배율, k: 굴곡 배율. 몸통은 r.top * (T - k)만큼 들어 올린다
         float away = Mathf.sqrt(dist * dist + (cam.eye.z - alt) * (cam.eye.z - alt)); speck = kind <= prop ? away * dot * 0.6f : 0f; //눈까지의 거리
@@ -267,6 +300,7 @@ public class Scene{
             Cmd c = cs.items[n]; float al = alpha(c.color);
             if(Math.abs(c.layer - Layer.buildBeam) < 0.6f){ int used = cones.take(owner, cs, n, kind == unit ? alt : flyZ); if(used > 0) n += used - 1; else beam(c, cx, cy, alt); continue; }
             if(al <= 0.004f) continue;
+            if(icon != null && shows(c, icon)){ if(done != null && done.used) continue; laid = true; sheet(kind, c, Math.max(alt, surface(c.x, c.y)) + 0.2f, topZ, cx, cy); laid = false; continue; } //위에서 본 그림은 세우지 않고, 덮을 모델이 없으면 그 높이에 눕힌다
             if(digger != null && Math.abs(c.layer - Layer.flyingUnit - 0.1f) < 0.05f){ int used = beams.mine(digger, cs, n, alt); if(used > 0){ n += used - 1; continue; } }
             if(borer != null && Math.abs(c.layer - Layer.power + 1f) < 0.05f){ int used = beams.bore(borer, cs, n, Math.max(topZ, 2f) * 0.6f); if(used > 0){ n += used - 1; continue; } }
             if(borer != null && c.layer == Layer.effect && beams.spray(borer, c)) continue;
@@ -356,7 +390,7 @@ public class Scene{
                 boolean open = r.side != null && !lod && kind == build && al >= 0.97f && yard == null;
                 int level = r.side != null && !lod ? 0 : level(r, away - Math.abs(c.w) * 0.6f, lod); boolean small = level == 4 || !r.baked; //메시는 아래만 뚫린 뚜껑 모양이라, 눈이 밑동보다 높고 안에 들어가 있지 않으면 뒤를 보는 면은 보일 수 없다
                 int face = small || !r.fine() || al < 0.97f || sx != 0f || sy != 0f || cam.eye.z < (foot < 1e5f ? foot : z0) + 0.2f || cam.eye.z < 40f && Mathf.dst(cam.eye.x, cam.eye.y, c.x, c.y) < Math.abs(c.w) + Math.abs(c.h) ? 0 : m00 * m11 - m01 * m10 > 0f ? 1 : 2;
-                if(!open){ FloatSeq gd = group(r, level, al < 0.97f, face).data; push(gd, c.x, c.y, z0, z, m00, m01, m10, m11, sx, sy, c.color, c.mix, foot); if(kind == unit && alt > 2f) gd.items[gd.size - 1] = airVeil; }
+                if(!open){ FloatSeq gd = group(r, level, al < 0.97f, face).data; push(gd, c.x, c.y, z0, z, m00, m01, m10, m11, sx, sy, c.color, c.mix, foot); if(kind == unit && alt > 2f) gd.items[gd.size - 1] = airVeil; if(film != null && !e.item) coat(film, r, level, c.x, c.y, z0, z, m00, m01, m10, m11, sx, sy, foot, kind == unit && alt > 2f); }
                 if(r.glass != null && kind == build && !lod && al > 0.97f){
                     Group g = groupOf.get(r.glass, () -> new Group[30])[0]; if(g == null){ g = new Group(); g.r = r.glass; g.tex = r.glass.region; groupOf.get(r.glass)[0] = g; } g.home = 3; if(g.data.isEmpty()) panes.add(g); touch(g);
                     see.note(g, 3); push(g.data, c.x, c.y, z0, z, m00, m01, m10, m11, 0f, 0f, c.color, c.mix, 1e6f); float pz = z0 + r.glass.edge * z; pane = Float.isNaN(pane) ? pz : Math.min(pane, pz);
@@ -399,7 +433,7 @@ public class Scene{
         if(yard != null) for(int side = 0; side < 4; side++){ //벽이 있는 변은 벽을, 문이 난 변은 바닥과 문기둥을 그린다
             Relief r = yard.r; int gate = yard.gates[side], turn = gate == 0 ? 0 : gate == 1 ? side + 2 & 3 : side; Relief q = gate == 0 ? r.side[side] : gate == 1 ? r.gateIn : r.gateOut; if(q == null) q = r.side[turn = side]; if(q == null) continue; if(q == r.side[side]) turn = 0;
             float kx = yardCmd.w / (r.w * 0.25f), ky = yardCmd.h / (r.h * 0.25f), a = yardCmd.m00 * kx, b = yardCmd.m01 * ky, d = yardCmd.m10 * kx, f = yardCmd.m11 * ky, co = Geometry.d4x(turn), si = Geometry.d4y(turn);
-            push(group(q, false, false).data, yardCmd.x, yardCmd.y, yard.z0, yard.zs, a * co + b * si, b * co - a * si, d * co + f * si, f * co - d * si, 0f, 0f, yardCmd.color, yardCmd.mix, yard.foot);
+            push(group(q, false, false).data, yardCmd.x, yardCmd.y, yard.z0, yard.zs, a * co + b * si, b * co - a * si, d * co + f * si, f * co - d * si, 0f, 0f, yardCmd.color, yardCmd.mix, yard.foot); if(film != null) coat(film, q, 0, yardCmd.x, yardCmd.y, yard.z0, yard.zs, a * co + b * si, b * co - a * si, d * co + f * si, f * co - d * si, 0f, 0f, yard.foot, false);
         }
         if(kind == build && block != null && heights && !tops.containsKey(block.id)) arc.util.Log.info("TOP @ @ @", block.name, topZ, block.size);
         if(kind == build && block != null && id >= 0 && block.hasPower && !rims.containsKey(id)){ float[] r = new float[16]; float q = block.size * 4f - 1.5f; for(int i = 0; i < 16; i++) r[i] = under(cx + Mathf.cosDeg(i * 22.5f) * q, cy + Mathf.sinDeg(i * 22.5f) * q); rims.put(id, r); }
@@ -500,6 +534,7 @@ public class Scene{
         return Math.max(w, h) < speck || c.e != null && c.e.name.equals("block-border") && w < speck * 8f; //팀 표시는 그림에서 가는 선만 보인다
     }
     /** 메시가 없는 그림: 바닥·표면 무늬는 눕히고, 총알·이펙트는 카메라를 향하게 세운다. */
+    private boolean laid; //카메라를 향해 세우지 말고 눕힐지
     void sheet(int kind, Cmd c, float alt, float topZ, float cx, float cy){
         if(tiny(c)) return;
         float z; boolean face = false, anchor = false;
@@ -515,7 +550,7 @@ public class Scene{
             if(c.layer <= Layer.debris + 1f) z = 0.12f;
             else{ float s = under(c.x, c.y); z = (Float.isNaN(s) ? alt + 0.8f : s) + 0.08f; face = Float.isNaN(s) && c.blend == Blending.additive; }
         }else{
-            z = soaked ? alt : c.layer < Layer.block - 0.5f ? 0.12f : Math.max(alt, 0.5f); face = c.layer >= Layer.block && !soaked;
+            z = soaked ? alt : c.layer < Layer.block - 0.5f ? 0.12f : Math.max(alt, 0.5f); face = c.layer >= Layer.block && !soaked && !laid;
         }
         if(puffs.on && puffs.take(kind, c, z, hearth != null)) return; //연기와 불은 평면 대신 덩어리로
         Sheet s = newSheet(); s.tex = c.tex; s.blend = c.blend; s.layer = c.layer; s.order = sheets.size; s.depth = kind != overlay && !anchor;
@@ -655,7 +690,7 @@ public class Scene{
             int k = ahead = (ahead + 1) % chunks.length; Chunk c = chunks[k]; if(c.dirty && Mathf.dst((k % cw + 0.5f) * chunk * 8f, (k / cw + 0.5f) * chunk * 8f, cam.eye.x, cam.eye.y) < fog + 200f){ cache(c, k % cw, k / cw); c.fresh = false; break; }
         }
         if(sprites.on){ sprites.rest(); return; } //건물과 유닛은 입체로 만들지 않고 그림으로 눕힌다
-        begun = Time.nanos(); remote.clear(); boolean pale = see.mode == See.fade; //먼 네모는 모아 둔 것을 다시 쓰고, 시간이 되는 만큼만 돌아가며 새로 만든다
+        coats(); begun = Time.nanos(); remote.clear(); boolean pale = see.mode == See.fade; //먼 네모는 모아 둔 것을 다시 쓰고, 시간이 되는 만큼만 돌아가며 새로 만든다
         for(Chunk c : around){
             if(c.moved || c.stale) learn(c); if(c.lots.isEmpty()) continue; if(!c.seen){ for(int i = 0; i < c.wide.size; i++) one(world.tiles.geti(c.wide.items[i]), true, pteam, lights); continue; }
             c.off = Mathf.len(c.off, cam.eye.z); if(fog < 1000f || c.off - 92f < Math.max(lodDist, keepFrom) || pale && Mathf.dst((c.cx + 0.5f) * chunk * tilesize, (c.cy + 0.5f) * chunk * tilesize, see.at.x, see.at.y) < 200f){ c.kept = null; for(int i = 0, n = c.lots.size; i < n; i++) one(world.tiles.geti(c.lots.items[cam.dir.y < 0f ? n - 1 - i : i]), !c.whole, pteam, lights); }else remote.add(c);
@@ -679,7 +714,7 @@ public class Scene{
                 alt = Mathf.lerp(from, to, Mathf.clamp(b.fin())); if(b.type.scaleLife) alt += Mathf.slope(b.fin()) * 8f; puffs.flew(b, alt); shields.struck(b, alt); //곡사포는 포물선
             }else if(d instanceof Decal || d instanceof Puddle) alt = 0f;
             else if(d instanceof Fire) alt = 1.5f;
-            else if(d instanceof EffectState s) alt = puffs.height(s, s.data instanceof Unit u ? 2f * hs + u.elevation * flyZ : surface(x, y));
+            else if(d instanceof EffectState s) alt = puffs.height(s, s.data instanceof Unit u ? 2f * hs + u.elevation * flyZ : s.data instanceof mindustry.type.UnitType t && t.flying ? flyZ : surface(x, y));
             else if(d instanceof Player p && p.unit() != null) alt = p.unit().elevation * flyZ;
             if(d instanceof Puddle p){ puddle(p); continue; }
             soaked = d instanceof Bullet b && b.type.underwater; //어뢰: 게임은 물을 그리면서 함께 그린다. 수면 아래의 제 깊이에 둔다
@@ -688,7 +723,7 @@ public class Scene{
             if(!Float.isNaN(well)){ cap.shift(beams.shiftX, beams.shiftY); x += beams.shiftX; y += beams.shiftY; }
             if(d instanceof Unit u) see.begin(u, alt); resolve(kind, null, d, x, y, alt, kind == unit ? hs : 1f, id); see.end();
         }
-        soaked = false;
+        soaked = false; drapes.addAll(films); //팀 색 같은 덧그림까지 덮도록 맨 나중에 입힌다
         //건설 예정, 선택 표시 등
         cap.begin(); renderer.overlays.drawBottom(); Draw.reset(); control.input.drawCommanded(); Draw.reset(); Draw.z(Layer.overlayUI); renderer.overlays.drawTop(); Draw.reset();
         float ms = 4f / renderer.getDisplayScale();
@@ -1066,7 +1101,7 @@ lap("합치기");         msTotal = (Time.nanos() - t0) / 1e6f;
             int lv = g.r.steps && g.level < least ? least : g.level; boolean lod = lv == 4, slim = lv > 0 && !lod; int buf = lod ? g.r.lodBuffer : slim ? g.r.slim : g.r.buffer, cnt = lod ? g.r.lodCount : slim ? g.r.len[lv - 1] : g.r.count, ni = casting ? g.lit : g.data.size / inst;
             if(main.texture != last){ last = main.texture; last.bind(0); }
             if(g.drape){ if(which == 3) Blending.additive.apply(); else g.blend.apply(); s.setUniformf("u_emis", g.glow); }else if(which == 2) s.setUniformf("u_emis", 0f);
-            if(g.drape && which >= 2){ if(g.clip != null) s.setUniformf("u_clip", g.clip[0], g.clip[1], g.clip[2], g.clip[3]); else s.setUniformf("u_clip", -9f, -9f, 9f, 9f); }
+            if(g.drape && which >= 2){ if(g.clip != null) s.setUniformf("u_clip", g.clip[0], g.clip[1], g.clip[2], g.clip[3]); else s.setUniformf("u_clip", -9f, -9f, 9f, 9f); s.setUniformf("u_coat", g.coat ? 1f : 0f); }
             if(hi) s.setUniformf("u_uvn", g.r.normal.u, g.r.normal.v, g.r.normal.u2, g.r.normal.v2);
             s.setUniformf("u_size", g.r.w, g.r.h); s.setUniformf("u_asm", g.r.asm ? (g.team != null ? 2f : 1f) + (lv > 0 ? 2f : 0f) : 0f); if(g.r.asm) s.setUniformf("u_sw", 6f / (g.r.w * g.r.dense), 6f / (g.r.h * g.r.dense), g.r.w * g.r.dense / 6); if(which == 2 && g.team != null) s.setUniformf("u_team", g.team.r, g.team.g, g.team.b); s.setUniformf("u_loop", g.r.loop ? 1f : 0f); if(which == 2) s.setUniformf("u_rock", g.r.rock); s.setUniformf("u_uv", main.u, main.v, main.u2, main.v2); s.setUniformf("u_cut", lod || !g.r.baked ? hi ? 0.06f : 0.35f : 0f);
             int gf = (skip & 1) != 0 ? 0 : g.face; if(gf != face){ if(gf == 0) Gl.disable(Gl.cullFace); else{ Gl.enable(Gl.cullFace); Gl.frontFace(gf == 1 ? Gl.ccw : Gl.cw); } face = gf; }

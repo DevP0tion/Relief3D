@@ -12,6 +12,14 @@
 | 위로 서는 빛의 벽 | 회복(`heal`, `healWave`, `healWaveDynamic`, `healWaveMend`), 과부하(`overdriveWave`), 보호막 부여(`shieldWave`, `shieldApply`, `dynamicWave`), 생성·순간 이동(`spawn`, `teleport`, `teleportOut`, `teleportActivate`), 발사·이륙(`launch`, `launchPod`, `launchAccelerator`, `padlaunch`), `coreBuildShockwave`, `unitPickup`, 각진 고리 | 높이 = 가운데 반지름의 45%, 최대 14(1.75칸) |
 | 납작한 고리 그대로 | 명령과 선택 표시(`moveCommand`, `attackCommand`, `commandSend`, `tapBlock`, `select`, `unitControl`), 물결(`ripple`), 거품(`bubble`), 네모꼴 표시(건설, 문) | 없음 |
 
+수리 프로젝터와 멘더는 이 파동을 쏘지 않습니다(160.9 기준). 회복 파동은 수리 능력이 있는 유닛의 것이고, 수리 프로젝터는 고친 건물을 번쩍이게만 합니다.
+
+## 한 색으로 덮는 효과
+
+게임은 고친 건물(`healBlockFull`), 새로 짓거나 강화한 본진(`coreBuildBlock`, `upgradeCore`), 조종을 시작한 유닛(`unitControl`)의 그림을 한 색으로 덮었다가 지웁니다. 여기서는 그 건물이나 유닛의 모델 전체에 게임과 같은 색과 투명도를 입힙니다(`Scene.java`의 `coats`). 덮을 모델이 없는 그림(유닛이 나타나거나 사라질 때의 그림, 아주 먼 건물)은 카메라를 향해 세우지 않고 제 높이에 눕힙니다.
+
+새로 정한 값: 빛나는 정도 0.6.
+
 ## 보호막
 
 바닥에서의 윤곽(육각형이나 원, 크기, 각도), 색, 켜지고 꺼지는 정도는 게임 값 그대로입니다. 바로 위에서 보면 윤곽이 원본과 같습니다. 겹친 막은 원본처럼 하나로 이어지고 바깥 윤곽만 남습니다(막 하나마다 가까운 이웃 16개까지 셈합니다). 코드는 `Shields.java`, `shield.frag`에 있습니다.
