@@ -12,5 +12,7 @@ public class Cmd{
     public Blending blend;
     public Reliefs.Entry e;           //그림 정보
     public boolean rect;              //사각 스프라이트로 해석됨
+    static final int along = 1, round = 2, flat = 3; //방향을 지켜 세움, 통째로 카메라를 향함, 눕힘
+    public int fan;                   //여러 조각으로 나뉜 다각형의 일부이면 세우는 법, 아니면 0
     public final float[] q = new float[24]; //rect가 아닐 때 원본 정점
 }

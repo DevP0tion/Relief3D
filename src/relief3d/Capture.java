@@ -44,7 +44,7 @@ public class Capture extends Batch{
         if(mute || tex == null) return;
         for(int i = off; i + 24 <= off + count; i += 24){
             Cmd c = next();
-            c.tex = tex; c.rect = false;
+            c.tex = tex; c.rect = false; c.fan = 0;
             System.arraycopy(v, i, c.q, 0, 24);
             c.color = v[i + 2]; c.mix = v[i + 5];
             solve(c);

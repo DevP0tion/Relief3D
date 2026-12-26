@@ -60,7 +60,7 @@ public class Scene{
     /** 같은 메시와 그림을 쓰는 인스턴스 묶음. */
     static final boolean heights = System.getProperty("h.tops") != null; //점검용: 부품 높이를 로그에 적는다
     static class Group{ boolean coat; float[] clip; Color team; int face; float glow; Relief r; TextureRegion tex; int level; boolean drape; Blending blend = Blending.normal; final FloatSeq data = new FloatSeq(); int offset, lit, home, stamp, mark; } //lit: 앞에서부터 그림자 지도에 드는 개수
-    static class Sheet{ boolean deep; float glow; Texture tex; Blending blend; float layer; int order; boolean depth; final float[] v = new float[28]; }
+    static class Sheet{ boolean over, deep; float glow; Texture tex; Blending blend; float layer; int order; boolean depth; final float[] v = new float[28]; }
     static class Placed{ int level; Relief r; float x, y, z0, zs, i00, i01, i10, i11, w, h, m00, m10; float top, foot; boolean yard; final int[] gates = new int[4]; }
     static class Chunk{ final int cx, cy; Chunk(int x, int y){ cx = x; cy = y; } final ObjectMap<Relief, FloatSeq> data = new ObjectMap<>(), lod = new ObjectMap<>(); boolean dirty = true, fresh = true; final IntSeq lots = new IntSeq(), wide = new IntSeq(); float reach, brim = 9f, off, turn; int mark; boolean moved = true, stale, seen, whole; Kept kept; } //lots: 지형 벽이 아닌 블록이 놓인 칸, wide: 그중 제 칸 밖 멀리까지 그리는 것(보호막, 전력선, 다리), reach: 그 블록들이 칸 밖으로 나가는 폭, brim: 블록의 몸만 쳤을 때의 폭, seen: 네모 자체가 화면에 드는지, whole: 네모가 화면과 표시 거리 안에 통째로 드는지(건물을 하나하나 거를 필요가 없다)
 
@@ -214,10 +214,12 @@ public class Scene{
     }
 
     /** 발열처럼 머리와 크기가 다른 덧그림을 머리 표면에 입힌다. 그림 밖은 잘라 낸다. */
-    boolean glowOn(Cmd c, Reliefs.Entry e){
+    boolean glowOn(Cmd c, Reliefs.Entry e){ return glowOn(c, e, false); }
+    /** turn: 90도 돌려도 같은 모양인 본체에 돌려 그린 그림도 입힐지 */
+    boolean glowOn(Cmd c, Reliefs.Entry e, boolean turn){
         boolean any = false;
         for(int i = stack.size - 1; i >= 0; i--){
-            Placed p = stack.items[i]; if(!p.r.head && !p.r.asm || p.r.bottom || p.w * c.w <= 0f || Math.abs(p.x - c.x) > 0.4f || Math.abs(p.y - c.y) > 0.4f || Math.abs(p.m00 - c.m00) > 0.03f || Math.abs(p.m10 - c.m10) > 0.03f) continue;
+            Placed p = stack.items[i]; if(!p.r.head && !p.r.asm || p.r.bottom || p.w * c.w <= 0f || Math.abs(p.x - c.x) > 0.4f || Math.abs(p.y - c.y) > 0.4f || !(turn && p.r.w == p.r.h) && (Math.abs(p.m00 - c.m00) > 0.03f || Math.abs(p.m10 - c.m10) > 0.03f)) continue;
             Group g = drape(p.r, p.level == 4 ? 0 : p.level, c, e); if(g.clip == null){ float u = (c.u + c.u2) / 2f, v = (c.v + c.v2) / 2f, du = (c.u2 - c.u) / 2f * p.w / c.w, dv = (c.v2 - c.v) / 2f * p.h / c.h; g.clip = new float[]{Math.min(c.u, c.u2), Math.min(c.v, c.v2), Math.max(c.u, c.u2), Math.max(c.v, c.v2)}; g.tex = new TextureRegion(c.tex, u - du, v - dv, u + du, v + dv); }
             float kx = p.w / (p.r.w * 0.25f), ky = p.h / (p.r.h * 0.25f); push(g.data, c.x, c.y, p.z0, p.zs, c.m00 * kx, c.m01 * ky, c.m10 * kx, c.m11 * ky, 0f, 0f, c.color, c.mix, p.foot); any = true; if(!p.r.asm) break;
         }
@@ -277,14 +279,45 @@ public class Scene{
         return best;
     }
 
+    /** 착륙장의 물은 네 귀퉁이 구멍으로만 보인다. 나머지는 본체 그림이 덮으므로, 첫 칸을 그릴 때 구멍 자리에만 놓는다 */
+    private void wells(Cmd c, Block block, Object owner, float cx, float cy, float al, float k, Relief hull){
+        if(c.x - cx > -8f || c.y - cy > -8f) return; shell = hull; c.w = c.h = 7f; //fluid가 몸통 안쪽으로 줄여 놓으므로 그만큼 크고 멀게 잡는다
+        for(int i = 0; i < 4; i++){ c.x = cx + Geometry.d8edge[i].x * 13.6f; c.y = cy + Geometry.d8edge[i].y * 13.6f; fluid(c, false, false, block, owner, cx, cy, al, k); }
+    }
+    /** 본체 그림에 덮이거나 본체 표면에 입힌 것이라 따로 놓지 않는 호출 */
+    private boolean hidden(Block block, Relief hull, Cmd c){
+        if(hull != null && (block instanceof mindustry.world.blocks.campaign.LaunchPad || block instanceof mindustry.world.blocks.campaign.LandingPad) && plain(c)) return true; //발사대 밑에 까는 색판: 입체에는 구덩이 바닥이 있다
+        if(c.e == null || stack.isEmpty()) return false; Placed p = stack.peek();
+        if(block instanceof Duct && c.e.name.startsWith(block.name + "-top-") && Mathf.dst(c.x, c.y, cam.eye.x, cam.eye.y) < lodDist){ print(c, p.top + 0.05f); return false; } //방향 화살표: 관 바닥에 눕힌다. 테두리는 벽 속에 묻힌다
+        if(!(block instanceof OverflowDuct d && d.invert) || !c.e.name.equals(block.name + "-top") || !glowOn(c, c.e, true)) return false; //홈에 칠한 주황 표시는 떠 있는 부품이 아니다
+        Relief arrow = lib.byName.get("overflow-duct-top"); if(arrow != null){ float kx = c.w / (arrow.w * 0.25f), z = under(c.x, c.y); push(group(arrow, false, false).data, c.x, c.y, z + 0.42f * hs - arrow.seat * hs * rel, hs * rel, c.m00 * kx, c.m01 * kx, c.m10 * kx, c.m11 * kx, 0f, 0f, c.color, c.mix, z - 0.25f); } //가운데 화살표는 짝이 되는 건물의 것과 같다
+        return true;
+    }
+    /** 총알과 효과가 나아가는 방향 */
+    private static float heading(Object o){ return o instanceof Bullet b ? b.rotation() : o instanceof EffectState s ? s.rotation : 0f; }
+    /** 게임은 다각형 하나를 첫 꼭짓점을 함께 쓰는 사각형 여럿으로 나눠 그린다. 조각마다 따로 세우면 찢어지므로 묶어서 어떻게 세울지 정한다. */
+    private static void fans(Seq<Cmd> cs, Object owner){
+        float a = heading(owner), co = Mathf.cosDeg(a), si = Mathf.sinDeg(a);
+        for(int n = 0; n < cs.size; ){
+            Cmd c = cs.items[n]; c.fan = 0; int m = n + 1; if(c.rect){ n = m; continue; }
+            while(m < cs.size && !cs.items[m].rect && cs.items[m].color == c.color && cs.items[m].q[0] == c.q[0] && cs.items[m].q[1] == c.q[1]) m++;
+            if(m > n + 1){
+                float l0 = 0f, l1 = 0f, s0 = 0f, s1 = 0f, far = 0f;
+                for(int i = n; i < m; i++) for(int k = 0; k < 24; k += 6){ float dx = cs.items[i].q[k] - c.q[0], dy = cs.items[i].q[k + 1] - c.q[1], l = dx * co + dy * si, t = dy * co - dx * si; l0 = Math.min(l0, l); l1 = Math.max(l1, l); s0 = Math.min(s0, t); s1 = Math.max(s1, t); far = Math.max(far, Mathf.len(dx, dy)); }
+                int how = l1 - l0 > (s1 - s0) * 1.3f ? Cmd.along : far < 14f ? Cmd.round : Cmd.flat; for(int i = n; i < m; i++) cs.items[i].fan = how;
+            }
+            n = m;
+        }
+    }
     /** 층 순서로 안정 정렬 */
     private static void sort(Seq<Cmd> cs){
         for(int i = 1; i < cs.size; i++){ Cmd c = cs.items[i]; int j = i - 1; while(j >= 0 && cs.items[j].layer > c.layer){ cs.items[j + 1] = cs.items[j]; j--; } cs.items[j + 1] = c; }
     }
+    private Object dressed; //지금 놓는 것의 주인
     private int hullLast; //몸통을 그리는 호출의 번호
     /** 몸통까지 들어 있는 재해석 형태를 찾는다. 그보다 먼저 그리는 것은 속에 들어앉는다 */
-    private Relief hull(int kind, Block block, Seq<Cmd> cs){
-        Relief hull = null; hullLast = -1;
+    private Relief hull(int kind, Block block, Object owner, Seq<Cmd> cs){
+        Relief hull = null; hullLast = -1; if(kind == bullet || kind == effect) fans(cs, owner);
         for(int n = 0; n < cs.size; n++){
             Cmd c = cs.items[n]; c.e = c.rect ? lib.find(c) : null; if(c.e != null && block != null) c.e = c.e.of(block.name); Relief r = c.e == null || c.e.flat ? null : c.e.relief;
             if(kind == build && block != null && r != null && r.solid && !r.hang && c.w > block.size * 6.4f && c.h > block.size * 6.4f && al(c) > 0.97f && (hull == null || hull == r || r.name.equals(block.name) || r.name.endsWith("-top"))){ hull = r; hullLast = n; }
@@ -310,7 +343,7 @@ public class Scene{
     void resolve(int kind, Block block, Object owner, float cx, float cy, float alt, float zs, int id){
         Seq<Cmd> cs = cap.cmds; if(cs.isEmpty()) return; puffs.begin(kind, block, owner, cx, cy);
         sort(cs);
-        stack.clear(); placedUsed = 0; hoopEnd = 0; fluidTop = Float.NaN; tankDone = false; float pane = Float.NaN;
+        dressed = owner; stack.clear(); placedUsed = 0; hoopEnd = 0; fluidTop = Float.NaN; tankDone = false; float pane = Float.NaN;
         boolean isLow = block != null && low(block), solid = kind <= unit; float dist = Mathf.dst(cx, cy, cam.eye.x, cam.eye.y); boolean lod = dist > lodDist; float topZ = alt;
         boolean legs = owner instanceof Legsc; boolean placed = false; Placed yard = null; Cmd yardCmd = null; //yard: 문이 달린 화물 건물의 몸통
         Unit digger = kind == unit && owner instanceof Unit u && u.mineTile != null ? u : null; var borer = kind == build && owner instanceof mindustry.world.blocks.production.BeamDrill.BeamDrillBuild b ? b : null; //광석을 캐는 유닛과 채광기
@@ -321,7 +354,7 @@ public class Scene{
         boolean turning = block instanceof mindustry.world.blocks.defense.turrets.Turret; //포탑 머리는 받침 위에 얹힌 두께만 보인다
         float T = zs, k = kind == effect || kind == bullet ? zs : zs * rel; //T: 전체 배율, k: 굴곡 배율. 몸통은 r.top * (T - k)만큼 들어 올린다
         float away = Mathf.sqrt(dist * dist + (cam.eye.z - alt) * (cam.eye.z - alt)); speck = kind <= prop ? away * dot * 0.6f : 0f; //눈까지의 거리
-        Relief hull = hull(kind, block, cs); int hullLast = this.hullLast;
+        Relief hull = hull(kind, block, owner, cs); int hullLast = this.hullLast;
         Relief whole = hull; hull = lib.capped(block, hull); //머리가 덮는 받침은 꼭지를 자른 것으로 바꾼다
         for(int n = 0; n < cs.size; n++){
             Cmd c = cs.items[n]; float al = alpha(c.color);
@@ -338,9 +371,9 @@ public class Scene{
             if(kind == build && c.layer < Layer.block - 0.1f && block instanceof Conduit) continue; //이웃 칸 밑에 덧그리는 이음 조각은 입체에서는 필요 없다
             if(c.rect && kind == build && c.blend != Blending.additive){ //유체
                 int f = e != null && e.fluid ? 1 : e == null || e.name.startsWith("fluid-") ? lib.fluid(c) : 0;
-                if(f > 0){ shell = !placed && n < hullLast ? hull : null; fluid(c, f == 2, e != null && e.fluid, block, owner, cx, cy, al, k); continue; }
+                if(f > 0){ if(block instanceof mindustry.world.blocks.campaign.LandingPad){ wells(c, block, owner, cx, cy, al, k, hull); continue; } shell = !placed && n < hullLast ? hull : null; fluid(c, f == 2, e != null && e.fluid, block, owner, cx, cy, al, k); continue; }
             }
-            if(e != null && e.shadow || c.blend != Blending.additive && black(c.color) && al < 0.95f) continue; //2D용 가짜 그림자
+            if(c.blend != Blending.additive && (e != null && e.shadow || black(c.color) && al < 0.95f) || kind == build && hidden(block, hull, c)) continue; //2D용 가짜 그림자, 본체가 덮는 것
             if(yard != null && e != null && (e.name.startsWith("factory-") && !e.name.startsWith("factory-top") || e.name.endsWith("-side1") || e.name.endsWith("-side2"))){ boolean in = e.name.startsWith("factory-in"); yard.gates[Relief.quarter(in ? -c.m00 : c.m00, in ? -c.m10 : c.m10)] = in ? 1 : 2; continue; } //그쪽 벽을 걷어 낸다
             if(e != null && e.loop != null && kind == unit){ tread(c, e.loop, owner, alt, T); continue; }
             if(e != null && !stack.isEmpty() && e.name.equals("tile-logic-display-back")) continue;
@@ -366,7 +399,7 @@ public class Scene{
                 float z0, z = k, sx = 0f, sy = 0f, foot = 1e6f; boolean outline = r.outline; //foot: 옆면이 내려오는 높이
                 float part = Mathf.clamp(Math.min(c.w, c.h) / 8f, 0.35f, 1f), inset = 1f; //작은 부품은 얇게
                 if(e.item){
-                    z = 0.32f * zs; float s = support(c, r, 0.8f); z0 = (Float.isNaN(s) ? topZ : s) - 0.1f;
+                    z = 0.32f * zs; float s = support(c, r, 0.8f); z0 = (Float.isNaN(s) ? topZ : s) - 0.1f; if(block instanceof Duct){ z0 = 0.95f * T; z *= 0.8f; } //관 속: 들여다보이는 바닥 위, 유리 아래
                 }else if(r.whole && kind != unit){ z = T; z0 = sunk > 0f ? -sunk : 0f; foot = z0;
                 }else if(kind == wall){
                     z = T * rel * 0.6f * wallH; z0 = r.fine() ? r.top * (T * wallH - z) : 3.2f * wallH * T - (2f + r.top) * z; foot = 0f;
@@ -442,7 +475,7 @@ public class Scene{
                 for(int i = stack.size - 1; i >= 0; i--){ Placed p = stack.items[i]; if(same(p, c, e)){ on = p; break; } }
                 if(on != null){
                     boolean first = true;
-                    for(int i = stack.size - 1; i >= 0; i--){ Placed q = stack.items[i]; if(!first && !(on.r.asm && q.r.asm && !q.r.bottom && same(q, c, e))) continue; if(first){ if(q != on) continue; first = false; }
+                    for(int i = stack.size - 1; i >= 0; i--){ Placed q = stack.items[i]; if(!first && !((on.r.asm && q.r.asm && !q.r.bottom || block instanceof StackConveyor) && same(q, c, e))) continue; if(first){ if(q != on) continue; first = false; }
                         boolean mark = e != null && e.decal != null && q.r.fine(); float kx = (mark ? Math.abs(q.w) : c.w) / (q.r.w * 0.25f), ky = (mark ? Math.abs(q.h) : c.h) / (q.r.h * 0.25f); //표식 그림은 본체 크기에 맞춰 여백을 채워 두었다
                         FloatSeq dd = drape(q.r, q.level == 4 ? 0 : q.level, c, e).data; push(dd, c.x, c.y, q.z0, q.zs, c.m00 * kx, c.m01 * ky, c.m10 * kx, c.m11 * ky, 0f, 0f, c.color, c.mix, q.foot); if(kind == unit && alt > 2f) dd.items[dd.size - 1] = airVeil;
                     }
@@ -458,7 +491,7 @@ public class Scene{
             if(kind != bullet && Math.abs(c.layer - Layer.shields) < 0.5f && !c.rect && plain(c)){ int used = waves.shield(owner, cs, n, kind == unit && alt > 2f ? alt : 0f, kind == build ? topZ + 4f : 0f); if(used > 0){ n += used - 1; continue; } }
             if(kind == effect && !c.rect){ if(owner instanceof EffectState s && (shields.hit(s, Math.max(alt, 4f)) || shields.split(s))) break; int used = waves.take(owner, cs, n, alt, surface(cx, cy)); if(used > 0){ n += used - 1; continue; } }
             hearth = placed && block != null && lib.fire.contains(block.id) ? hull : null; lid = inside && hull.asm && hull.glass != null ? hull : null; int ns = sheets.size; sheet(kind, c, alt, topZ, cx, cy); hearth = lid = null;
-            if(sheets.size > ns) sheets.peek().glow = kind == build && c.layer < Layer.power - 0.5f ? c.blend == Blending.additive || e != null && e.flat || !c.rect && block != null && lib.fire.contains(block.id) ? 1f : e != null ? e.glow : 0f : 0f;
+            if(sheets.size > ns) sheets.peek().glow = kind == build && c.layer < Layer.power - 0.5f ? c.blend == Blending.additive || e != null && e.flat || !c.rect && block != null && lib.fire.contains(block.id) ? 1f : e != null ? e.glow : 0f : c.fan == Cmd.along ? 0.6f : 0f;
         }
         if(yard != null) fence(yard, yardCmd, film);
         if(kind == build && block != null && heights && !tops.containsKey(block.id)) arc.util.Log.info("TOP @ @ @", block.name, topZ, block.size);
@@ -550,7 +583,7 @@ public class Scene{
 
     static boolean letter(Texture t){ for(TextureRegion r : mindustry.ui.Fonts.outline.getRegions()) if(r.texture == t) return true; return false; }
 
-    Sheet newSheet(){ if(sheetUsed >= sheetPool.size) sheetPool.add(new Sheet()); Sheet s = sheetPool.items[sheetUsed++]; s.glow = 0f; s.deep = soaked; if(soaked) sinking = true; sheets.add(s); return s; }
+    Sheet newSheet(){ if(sheetUsed >= sheetPool.size) sheetPool.add(new Sheet()); Sheet s = sheetPool.items[sheetUsed++]; s.glow = 0f; s.over = false; s.deep = soaked; if(soaked) sinking = true; sheets.add(s); return s; }
 
     final Vec3 v1 = new Vec3(), v2 = new Vec3(), v3 = new Vec3(), right = new Vec3(), up = new Vec3();
 
@@ -598,6 +631,7 @@ public class Scene{
             put(o, 14, v1.x + v2.x + v3.x, v1.y + v2.y + v3.y, v1.z + v2.z + v3.z, c.color, c.u2, c.v, c.mix); put(o, 21, v1.x - v2.x + v3.x, v1.y - v2.y + v3.y, v1.z - v2.z + v3.z, c.color, c.u, c.v, c.mix);
         }else{
             float[] q = c.q;
+            if(face && !anchor && (kind == bullet || kind == effect) && whole(o, c, kind, z, cx, cy)) return;
             if(face && line(o, c, z)) return;
             if(face && !anchor){ float rad = 0f; for(int i = 0; i < 24; i += 6) rad = Math.max(rad, Mathf.dst(q[i], q[i + 1], c.x, c.y)); float lift = rad * 0.95f * Math.max(up.z, 0.15f); if(rad < 14f) z = kind == effect ? z + lift : Math.max(z, lift); }
             for(int i = 0; i < 4; i++){
@@ -642,6 +676,12 @@ public class Scene{
         for(int i = 0; i < 4; i++) put(s.v, i * 7, p[i * 2], p[i * 2 + 1], z, thin < 1f ? fade(c.rect ? c.color : c.q[i * 6 + 2], thin) : c.rect ? c.color : c.q[i * 6 + 2], u, v, c.rect ? c.mix : c.q[i * 6 + 5]);
     }
 
+    /** 그림을 이 높이에 그대로 눕힌다. */
+    private void print(Cmd c, float z){
+        float[] p = corners(c); Sheet s = newSheet(); s.tex = c.tex; s.blend = c.blend; s.layer = c.layer; s.order = sheets.size; s.depth = s.over = true; //유리보다 나중에 그려야 굴절로 뭉개지지 않는다
+        for(int i = 0; i < 4; i++) put(s.v, i * 7, p[i * 2], p[i * 2 + 1], z, c.color, i == 0 || i == 3 ? c.u : c.u2, i < 2 ? c.v2 : c.v, c.mix);
+    }
+
     /** 건설 광선: 유닛 쪽 끝은 유닛 높이, 건물 쪽 끝은 바닥 가까이에 둔다. 바닐라는 셰이더로 옅게 칠하므로 투명도를 낮춘다. */
     void beam(Cmd c, float cx, float cy, float alt){
         Sheet s = newSheet(); s.tex = c.tex; s.blend = c.blend; s.layer = c.layer; s.order = sheets.size; s.depth = true;
@@ -656,6 +696,30 @@ public class Scene{
     }
 
     /** 가늘고 긴 사각형(선, 레이저)은 폭이 카메라를 향하도록 돌린다. */
+    /** 총알과 효과의 도형: 꼭짓점이 따로 놀지 않게 하나로 세운다. 다룰 것이 아니면 false */
+    private boolean whole(float[] o, Cmd c, int kind, float z, float cx, float cy){
+        float[] q = c.q; if(c.fan == 0 && (spike(o, c, z) || line(o, c, z))) return true;
+        if(c.fan == Cmd.along || c.fan == 0 && kind == bullet){ //나아가는 방향은 그대로 두고 폭만 카메라 쪽으로
+            float a = heading(dressed), co = Mathf.cosDeg(a), si = Mathf.sinDeg(a); v1.set(co, si, 0f); v2.set(cam.eye).sub(cx, cy, z).crs(v1); if(v2.len2() < 0.0001f) v2.set(-si, co, 0f); v2.nor(); if(v2.x * -si + v2.y * co < 0f) v2.scl(-1f);
+            for(int k = 0, i = 0; k < 24; k += 6, i += 7){ float dx = q[k] - cx, dy = q[k + 1] - cy, l = dx * co + dy * si, t = dy * co - dx * si; put(o, i, cx + co * l + v2.x * t, cy + si * l + v2.y * t, z + v2.z * t, q[k + 2], q[k + 3], q[k + 4], q[k + 5]); }
+            c.fan = Cmd.along; return true;
+        }
+        boolean flat = c.fan == Cmd.flat; if(c.fan == 0) for(int k = 0; k < 24; k += 6) if(Mathf.dst(q[k], q[k + 1], c.x, c.y) >= 14f) flat = true;
+        if(!flat && c.fan == 0) return false;
+        for(int k = 0, i = 0; k < 24; k += 6, i += 7){ v1.set(q[k], q[k + 1], z); if(!flat) v1.set(q[0], q[1], z + 0.5f).mulAdd(right, q[k] - q[0]).mulAdd(up, q[k + 1] - q[1]); put(o, i, v1.x, v1.y, v1.z, q[k + 2], q[k + 3], q[k + 4], q[k + 5]); }
+        return true;
+    }
+    /** 뾰족한 이등변삼각형(섬광의 팔): 밑변에서 끝으로 가는 방향은 그대로 두고 폭만 카메라 쪽으로 */
+    private boolean spike(float[] o, Cmd c, float z){
+        float[] q = c.q; if(q[12] != q[18] || q[13] != q[19]) return false;
+        for(int t = 0; t < 3; t++){
+            int a = (t + 1) % 3 * 6, b = (t + 2) % 3 * 6, p = t * 6; float la = Mathf.dst(q[p], q[p + 1], q[a], q[a + 1]), lb = Mathf.dst(q[p], q[p + 1], q[b], q[b + 1]); if(Math.abs(la - lb) > 0.02f + la * 0.01f) continue;
+            float mx = (q[a] + q[b]) / 2f, my = (q[a + 1] + q[b + 1]) / 2f, w = Mathf.dst(q[a], q[a + 1], q[b], q[b + 1]) / 2f; v1.set(q[p] - mx, q[p + 1] - my, 0f); v2.set(cam.eye).sub(mx, my, z).crs(v1); if(v2.len2() < 0.0001f) return false; v2.nor().scl(w);
+            for(int i = 0; i < 4; i++){ int k = i * 6, v = Math.min(i, 2) * 6; float s = v == p ? 0f : v == a ? 1f : -1f; put(o, i * 7, v == p ? q[p] : mx + v2.x * s, v == p ? q[p + 1] : my + v2.y * s, z + v2.z * s, q[k + 2], q[k + 3], q[k + 4], q[k + 5]); }
+            return true;
+        }
+        return false;
+    }
     boolean line(float[] o, Cmd c, float z){
         float[] q = c.q; float l1 = Mathf.dst(q[0], q[1], q[6], q[7]), l2 = Mathf.dst(q[6], q[7], q[12], q[13]);
         if(Math.max(l1, l2) < Math.min(l1, l2) * 2.5f) return false;
@@ -782,7 +846,7 @@ public class Scene{
         }
         keeping = beams.saving = false; k.group.clear(); k.size.clear(); k.data.clear(); k.spare.addAll(k.sheet); k.sheet.clear(); k.fluid.clear(); k.ready = k.lively.size == old;
         if(k.ready) for(int i = 0; i < touched.size; i++){ Group g = touched.items[i]; int n = g.data.size - g.mark; if(n <= 0) continue; k.group.add(g); k.size.add(n); k.data.addAll(g.data.items, g.mark, n); }
-        if(k.ready) for(int i = from; i < sheets.size; i++){ Sheet s = sheets.get(i), o = k.spare.isEmpty() ? new Sheet() : k.spare.pop(); o.glow = s.glow; o.tex = s.tex; o.blend = s.blend; o.layer = s.layer; o.depth = s.depth; System.arraycopy(s.v, 0, o.v, 0, 28); k.sheet.add(o); }
+        if(k.ready) for(int i = from; i < sheets.size; i++){ Sheet s = sheets.get(i), o = k.spare.isEmpty() ? new Sheet() : k.spare.pop(); o.glow = s.glow; o.over = s.over; o.tex = s.tex; o.blend = s.blend; o.layer = s.layer; o.depth = s.depth; System.arraycopy(s.v, 0, o.v, 0, 28); k.sheet.add(o); }
         if(k.ready){ fluids.keep(k.fluid); beams.save(k.beam, rays); } //연기를 내는 건물을 새로 찾았으면, 그것을 뺀 나머지를 다음 프레임에 다시 적는다
         for(int i = 0; i < old; i++) one(world.tiles.geti(k.lively.items[i]), true, pteam, lights);
     }
@@ -1003,6 +1067,7 @@ lap("유체·반투명");         //평면 그림
         if(sprites.on){ sprites.draw(w * ss, h * ss); lap("스프라이트 보기"); }
         if(sprites.on || puffs.isEmpty() && waves.isEmpty() && shields.isEmpty() && beams.isEmpty() && cones.isEmpty() && spans.isEmpty()) flushSheets(false, 0); else{ flushSheets(false, 1); lap("평면 그림"); if(puffs.isEmpty()){ back2.depth(); if(ms) canvas.bind(); else scene.bind(); back2.bind(6, 7); } puffs.paint(w * ss, h * ss); waves.draw(w * ss, h * ss, false); spans.draw(w * ss, h * ss, false); beams.draw(w * ss, h * ss, false); cones.draw(w * ss, h * ss, false); shields.draw(w * ss, h * ss, false); lap("연기·불꽃"); flushSheets(false, 2); } if(sprites.on) statSheets += sprites.count; lap("평면 그림");
         if(!panes.isEmpty()){ behind(); Blending.normal.apply(); Gl.enable(Gl.blend); Gl.enable(Gl.depthTest); Gl.depthMask(false); glassS.bind(); common(glassS); looking(glassS); glassS.setUniformf("u_glow", 0f); glassS.setUniformf("u_time", (Time.time / 60f) % 4096f); glassS.setUniformi("u_tex", 0); glassS.setUniformi("u_ground", 5); glassS.setUniformf("u_toSun", toSun.x, toSun.y, toSun.z); glassS.setUniformf("u_mode", 0f); draw(glassS, panes, 0); }
+        if(!panes.isEmpty()) for(Sheet q : sheets) if(q.over){ flushSheets(false, 4); break; }
 lap("유리");         Gl.depthMask(true); Gl.disable(Gl.depthTest); Gl.enable(Gl.blend); Blending.normal.apply();
         if(ms) canvas.resolve(scene); scene.end(); Meter.copied();
         boolean glowing = hazy && glow(w, h); Gl.activeTexture(Gl.texture0); lap("번짐");
@@ -1156,7 +1221,7 @@ lap("합치기");         msTotal = (Time.nanos() - t0) / 1e6f;
         sheetS.bind(); common(sheetS); sheetS.setUniformi("u_tex", 0);
         Texture tex = null; Blending bl = null; boolean depth = true, dark = false; int n = 0; int[] order = {0, 7, 14, 14, 21, 0};
         for(Sheet s : sheets){
-            if(s.deep != (part == 3) || onlyGlow && s.glow <= 0f || part != 0 && part != 3 && part == 1 != (s.depth && s.layer < Layer.bullet - 0.5f)) continue;
+            if(s.deep != (part == 3) || s.over != (part == 4) || onlyGlow && s.glow <= 0f || part != 0 && part < 3 && part == 1 != (s.depth && s.layer < Layer.bullet - 0.5f)) continue;
             boolean d = s.depth && (airVeil > 0f || s.layer < Layer.darkness); //게임이 어둠, 조명, 안개를 덮기 전에 그리는 것
             if(s.tex != tex || (onlyGlow ? Blending.additive : s.blend) != bl || s.depth != depth || d != dark || n >= 4095 * 42){
                 sheetsOut(tex, bl, depth, dark, n); n = 0; tex = s.tex; bl = onlyGlow ? Blending.additive : s.blend; depth = s.depth; dark = d;
