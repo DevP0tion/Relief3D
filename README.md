@@ -14,7 +14,7 @@ A client-side mod that draws Mindustry in 3D. Blocks, units, terrain walls, floo
 
 - Mindustry v8, build 160.7 or newer. Tested on 160.9.
 - PC: a graphics card with OpenGL 3.3 or newer. Not tested on macOS.
-- Android: OpenGL ES 3.0 or newer. Tested on a PC set up with the same graphics API as a phone, not yet on a real phone.
+- Android: OpenGL ES 3.0 or newer. Checked on a Galaxy S24 FE; other phones are untested.
 - Does not work on iOS.
 
 ## Install
