@@ -1,6 +1,7 @@
 @echo off
 rem usage: build.bat [C:\path\to\Mindustry.jar]   (needs JDK 17 or later)
-rem Without a path (for example when double-clicked) it uses %%MINDUSTRY%%, or else Mindustry.jar in the folder above.
+rem Without a path (for example when double-clicked) it uses %%MINDUSTRY%%, or else Mindustry.jar in the folder above,
+rem and then also updates the mod in the game, if it is installed there.
 rem With ANDROID_HOME set to an Android SDK (build-tools and a platform installed), the jar also runs on Android.
 if "%~1"=="" goto auto
 set "GAME=%~f1"
@@ -44,7 +45,15 @@ exit /b 1
 :auto
 set "GAME=%MINDUSTRY%"
 if not defined GAME set "GAME=%~dp0..\Mindustry.jar"
-call "%~f0" "%GAME%"
+call "%~f0" "%GAME%" && call :update
 set "CODE=%errorlevel%"
 pause
 exit /b %CODE%
+:update
+set "MOD=%APPDATA%\Mindustry\mods\relief3d.zip"
+if not exist "%MOD%" echo The mod is not installed in the game yet. Import relief3d.jar once from the Mods menu.& exit /b 0
+rem move fails while the game is using the file; copying straight over it would break the running game
+copy /y "%~dp0relief3d.jar" "%MOD%.new" >nul && move /y "%MOD%.new" "%MOD%" >nul && echo Mod in the game updated.&& exit /b 0
+if exist "%MOD%.new" del "%MOD%.new"
+echo Could not update the mod in the game. Close the game and run this again.
+exit /b 1

@@ -101,7 +101,7 @@ You need JDK 17 or newer and the Mindustry jar.
 build.bat C:\path\to\Mindustry.jar
 ```
 
-If the environment variable `MINDUSTRY` points to the jar, or `Mindustry.jar` is in the folder above the repository, double-clicking `build.bat` is enough.
+If the environment variable `MINDUSTRY` points to the jar, or `Mindustry.jar` is in the folder above the repository, double-clicking `build.bat` is enough. This also updates the mod if it is already installed in the game (`%APPDATA%\Mindustry\mods\relief3d.zip`). Close the game first.
 
 On Linux and macOS, run `./build.sh /path/to/Mindustry.jar`. This produces `relief3d.jar`. For a jar that also runs on Android, set the environment variable `ANDROID_HOME` to your Android SDK before building. Without it the jar is for PC only.
 
