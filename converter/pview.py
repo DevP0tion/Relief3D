@@ -12,7 +12,7 @@ void main(){ vec3 g=S.xyz*.5+.5; float s=0.; for(int i=-1;i<=1;i++)for(int j=-1;
  vec3 c=surface(a.rgb,normalize(n),normalize(eye-W),sun,b.z,a.a,ao,s,W); o=vec4(c,1); }"""
 class V:
     def __init__(s,w,h):
-        s.c=moderngl.create_standalone_context(backend='egl');s.w,s.h=w,h;s.p=s.c.program(vertex_shader=VS,fragment_shader=HEAD+FS()+MAIN); s.d=s.c.program(vertex_shader="#version 330\nin vec3 p;uniform mat4 L;void main(){gl_Position=L*vec4(p,1);}",fragment_shader="#version 330\nvoid main(){}")
+        s.c=moderngl.create_standalone_context(**({'backend':'egl'} if __import__('sys').platform=='linux' else {}));s.w,s.h=w,h;s.p=s.c.program(vertex_shader=VS,fragment_shader=HEAD+FS()+MAIN); s.d=s.c.program(vertex_shader="#version 330\nin vec3 p;uniform mat4 L;void main(){gl_Position=L*vec4(p,1);}",fragment_shader="#version 330\nvoid main(){}")
         s.f=s.c.framebuffer([s.c.renderbuffer((w*2,h*2))],s.c.depth_renderbuffer((w*2,h*2))); s.st=s.c.depth_texture((4096,4096)); s.st.compare_func=''; s.sf=s.c.framebuffer(depth_attachment=s.st); s.it=[]
     def add(s,tri,t1,t2,x,y,z=0):
         a=tri.reshape(-1,9); H,W=t1.shape[0]/4,t1.shape[1]/4; P=np.stack([(a[:,0]-W/2)/4+x,-(a[:,1]-H/2)/4+y,a[:,2]+z],1); d=np.concatenate([P,a[:,3:4]/W,a[:,4:5]/H,a[:,5:9]],1).astype('f4'); T=[]

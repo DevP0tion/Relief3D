@@ -8,6 +8,7 @@ pip install numpy scipy opencv-python Pillow bpy meshoptimizer etcpak archspec a
   manifold3d: 부품을 더하고 빼는 입체 연산.   embreex: 구석 그늘을 굽는 빛줄기 계산.
   moderngl: 미리보기와 확인용 그림을 그릴 때 필요합니다.
 C 컴파일러(gcc 또는 clang): asm/poly.c를 처음 실행할 때 자동으로 컴파일합니다. Linux에서만 확인했고 Windows에서는 시험하지 못했습니다.
+Windows에서는 먼저 set PYTHONUTF8=1 을 실행합니다. 글 파일이 모두 UTF-8입니다.
 dump 폴더: regions.tsv, blocks.tsv, page0.png ~ page3.png
   게임이 메모리에 올린 스프라이트 묶음을 내보낸 것입니다. 용량 때문에 넣지 않았습니다.
 

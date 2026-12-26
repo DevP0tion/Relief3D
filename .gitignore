@@ -8,3 +8,9 @@ converter/fineout/
 converter/relief.bin
 converter/**/__pycache__/
 converter/asm/*.so
+converter/asm/*.dll
+converter/win/
+converter/asm*.txt
+converter/head.txt
+CLAUDE.local.md
+local/

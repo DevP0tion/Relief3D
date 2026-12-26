@@ -8,7 +8,7 @@ def look(eye,at,fov,asp,n=1,f=2000):
     V=np.eye(4);V[0,:3],V[1,:3],V[2,:3]=r,u,-d;V[:3,3]=-V[:3,:3]@eye;k=1/np.tan(np.radians(fov)/2);P=np.zeros((4,4));P[0,0]=k/asp;P[1,1]=k;P[2,2]=(f+n)/(n-f);P[2,3]=2*f*n/(n-f);P[3,2]=-1;return (P@V).astype('f4')
 class R:
     def __init__(s,w,h):
-        s.c=moderngl.create_standalone_context(backend='egl');s.w,s.h=w,h;s.p=s.c.program(vertex_shader=VS,fragment_shader=FS);s.f=s.c.framebuffer([s.c.renderbuffer((w*2,h*2))],s.c.depth_renderbuffer((w*2,h*2)));s.f.use();s.c.enable(moderngl.DEPTH_TEST);s.f.clear(.27,.27,.30)
+        s.c=moderngl.create_standalone_context(**({'backend':'egl'} if __import__('sys').platform=='linux' else {}));s.w,s.h=w,h;s.p=s.c.program(vertex_shader=VS,fragment_shader=FS);s.f=s.c.framebuffer([s.c.renderbuffer((w*2,h*2))],s.c.depth_renderbuffer((w*2,h*2)));s.f.use();s.c.enable(moderngl.DEPTH_TEST);s.f.clear(.27,.27,.30)
     def draw(s,tri,rgba,x,y,z,M,ang=0):
         H,W=rgba.shape[:2];a=tri.copy().reshape(-1,6);P=np.stack([(a[:,0]-W/2)/4,-(a[:,1]-H/2)/4,a[:,2]],1);q=P.reshape(-1,3,3);n=np.cross(q[:,1]-q[:,0],q[:,2]-q[:,0]);n/=np.maximum(np.linalg.norm(n,axis=1,keepdims=True),1e-9);n=np.repeat(n,3,0);
         C,S=np.cos(np.radians(ang)),np.sin(np.radians(ang));Rz=np.array([[C,-S,0],[S,C,0],[0,0,1]]);P=P@Rz.T+[x,y,z];n=n@Rz.T

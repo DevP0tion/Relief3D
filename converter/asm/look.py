@@ -17,7 +17,7 @@ void main(){ vec3 g=S.xyz*.5+.5; float s=0.; for(int i=-1;i<=1;i++)for(int j=-1;
  vec3 lc=surface(a.rgb,n,normalize(eye-W),sun,b.z,mix(a.a,0.,ne),ao,s,W); if(flat_<.5&&ne>0.){ float f=clamp(dot(n,normalize(eye-W)),0.,1.),f2=f*f; lc=mix(lc,mix(mix(nc*nc*.95,nc*1.06,smoothstep(.05,.75,f)),vec3(1.),.18*f2*f2),ne*.86); } /* 네온관: 켜진 모습 */ o=vec4(lc,1); }"""
 class V:
     def __init__(s,w,h,ground=True,back=(.10,.10,.12)):
-        s.c=moderngl.create_standalone_context(backend='egl'); s.w,s.h=w,h; s.dbg=0; s.back=back; s.ground=ground
+        s.c=moderngl.create_standalone_context(**({'backend':'egl'} if __import__('sys').platform=='linux' else {})); s.w,s.h=w,h; s.dbg=0; s.back=back; s.ground=ground
         s.p=s.c.program(vertex_shader=VS,fragment_shader=FS.replace('SURF',open(SH).read())); s.d=s.c.program(vertex_shader="#version 330\nin vec3 p;uniform mat4 L;void main(){gl_Position=L*vec4(p,1);}",fragment_shader="#version 330\nvoid main(){}")
         s.f=s.c.framebuffer([s.c.renderbuffer((w*2,h*2))],s.c.depth_renderbuffer((w*2,h*2))); s.st=s.c.depth_texture((4096,4096)); s.st.compare_func=''; s.sf=s.c.framebuffer(depth_attachment=s.st); s.it=[]
         g=np.full((4,4,3),80,np.uint8); s.g=s.c.texture((4,4),3,g.tobytes())
