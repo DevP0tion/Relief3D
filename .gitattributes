@@ -1,0 +1,12 @@
+* text=auto
+*.cmd text eol=crlf
+*.sh text eol=lf
+*.bin binary
+*.bc7 binary
+*.astc binary
+*.png binary
+*.jpg binary
+# 게임은 저장소의 주 언어가 Java일 때만 릴리스의 jar를 받는다. 변환기와 셰이더는 언어 통계에서 뺀다
+converter/** linguist-vendored
+assets/shaders/** linguist-detectable=false
+docs/** linguist-documentation

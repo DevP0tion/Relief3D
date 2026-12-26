@@ -1,0 +1,10 @@
+out/
+classes.jar
+relief3d.jar
+converter/cache*/
+converter/preview/
+converter/dump/
+converter/fineout/
+converter/relief.bin
+converter/**/__pycache__/
+converter/asm/*.so

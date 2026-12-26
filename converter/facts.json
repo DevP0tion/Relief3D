@@ -1,0 +1,1977 @@
+{
+"blocks": {
+"build1": {
+"class": "ConstructBlock",
+"region": "(없음)",
+"fields": {}
+},
+"build2": {
+"class": "ConstructBlock",
+"region": "(없음)",
+"fields": {}
+},
+"build3": {
+"class": "ConstructBlock",
+"region": "(없음)",
+"fields": {}
+},
+"build4": {
+"class": "ConstructBlock",
+"region": "(없음)",
+"fields": {}
+},
+"build5": {
+"class": "ConstructBlock",
+"region": "(없음)",
+"fields": {}
+},
+"build6": {
+"class": "ConstructBlock",
+"region": "(없음)",
+"fields": {}
+},
+"build7": {
+"class": "ConstructBlock",
+"region": "(없음)",
+"fields": {}
+},
+"build8": {
+"class": "ConstructBlock",
+"region": "(없음)",
+"fields": {}
+},
+"build9": {
+"class": "ConstructBlock",
+"region": "(없음)",
+"fields": {}
+},
+"build10": {
+"class": "ConstructBlock",
+"region": "(없음)",
+"fields": {}
+},
+"build11": {
+"class": "ConstructBlock",
+"region": "(없음)",
+"fields": {}
+},
+"build12": {
+"class": "ConstructBlock",
+"region": "(없음)",
+"fields": {}
+},
+"build13": {
+"class": "ConstructBlock",
+"region": "(없음)",
+"fields": {}
+},
+"build14": {
+"class": "ConstructBlock",
+"region": "(없음)",
+"fields": {}
+},
+"build15": {
+"class": "ConstructBlock",
+"region": "(없음)",
+"fields": {}
+},
+"build16": {
+"class": "ConstructBlock",
+"region": "(없음)",
+"fields": {}
+},
+"graphite-press": {
+"class": "GenericCrafter",
+"region": "graphite-press 64x64",
+"fields": {
+"drawer": {
+"base": ""
+}
+}
+},
+"multi-press": {
+"class": "GenericCrafter",
+"region": "multi-press 96x96",
+"fields": {
+"drawer": {
+"base": ""
+}
+}
+},
+"silicon-smelter": {
+"class": "GenericCrafter",
+"region": "silicon-smelter 64x64",
+"fields": {
+"drawer": {
+"base": ""
+}
+}
+},
+"silicon-crucible": {
+"class": "AttributeCrafter",
+"region": "silicon-crucible 96x96",
+"fields": {
+"drawer": {
+"base": ""
+}
+}
+},
+"kiln": {
+"class": "GenericCrafter",
+"region": "kiln 64x64",
+"fields": {
+"drawer": {
+"base": ""
+}
+}
+},
+"plastanium-compressor": {
+"class": "GenericCrafter",
+"region": "plastanium-compressor 64x64",
+"fields": {
+"drawer": {
+"base": ""
+}
+}
+},
+"phase-weaver": {
+"class": "GenericCrafter",
+"region": "phase-weaver 64x64",
+"fields": {
+"drawer": {
+"base": ""
+}
+}
+},
+"surge-smelter": {
+"class": "GenericCrafter",
+"region": "surge-smelter 96x96",
+"fields": {
+"drawer": {
+"base": ""
+}
+}
+},
+"cryofluid-mixer": {
+"class": "GenericCrafter",
+"region": "cryofluid-mixer 64x64",
+"fields": {
+"drawer": {
+"base": ""
+}
+}
+},
+"pyratite-mixer": {
+"class": "GenericCrafter",
+"region": "pyratite-mixer 64x64",
+"fields": {
+"drawer": {
+"base": ""
+}
+}
+},
+"blast-mixer": {
+"class": "GenericCrafter",
+"region": "blast-mixer 64x64",
+"fields": {
+"drawer": {
+"base": ""
+}
+}
+},
+"melter": {
+"class": "GenericCrafter",
+"region": "melter 32x32",
+"fields": {
+"drawer": {
+"base": ""
+}
+}
+},
+"separator": {
+"class": "Separator",
+"region": "separator 64x64",
+"fields": {
+"drawer": {
+"base": ""
+}
+}
+},
+"disassembler": {
+"class": "Separator",
+"region": "disassembler 96x96",
+"fields": {
+"drawer": {
+"base": ""
+}
+}
+},
+"spore-press": {
+"class": "GenericCrafter",
+"region": "spore-press 64x64",
+"fields": {
+"drawer": {
+"base": ""
+}
+}
+},
+"pulverizer": {
+"class": "GenericCrafter",
+"region": "pulverizer 32x32",
+"fields": {
+"drawer": {
+"base": ""
+}
+}
+},
+"coal-centrifuge": {
+"class": "GenericCrafter",
+"region": "coal-centrifuge 64x64",
+"fields": {
+"drawer": {
+"base": ""
+}
+}
+},
+"incinerator": {
+"class": "Incinerator",
+"region": "incinerator 32x32",
+"fields": {}
+},
+"silicon-arc-furnace": {
+"class": "GenericCrafter",
+"region": "silicon-arc-furnace 96x96",
+"fields": {
+"drawer": {
+"base": ""
+}
+}
+},
+"electrolyzer": {
+"class": "GenericCrafter",
+"region": "electrolyzer 96x96",
+"fields": {
+"drawer": {
+"base": ""
+}
+}
+},
+"atmospheric-concentrator": {
+"class": "HeatCrafter",
+"region": "atmospheric-concentrator 96x96",
+"fields": {
+"drawer": {
+"base": ""
+}
+}
+},
+"oxidation-chamber": {
+"class": "HeatProducer",
+"region": "oxidation-chamber 96x96",
+"fields": {
+"drawer": {
+"base": ""
+}
+}
+},
+"electric-heater": {
+"class": "HeatProducer",
+"region": "electric-heater 64x64",
+"fields": {
+"drawer": {
+"base": ""
+}
+}
+},
+"slag-heater": {
+"class": "HeatProducer",
+"region": "slag-heater 96x96",
+"fields": {
+"drawer": {
+"base": ""
+}
+}
+},
+"phase-heater": {
+"class": "HeatProducer",
+"region": "phase-heater 64x64",
+"fields": {
+"drawer": {
+"base": ""
+}
+}
+},
+"heat-redirector": {
+"class": "HeatConductor",
+"region": "heat-redirector 96x96",
+"fields": {
+"drawer": {
+"base": ""
+}
+}
+},
+"small-heat-redirector": {
+"class": "HeatConductor",
+"region": "small-heat-redirector 64x64",
+"fields": {
+"drawer": {
+"base": ""
+}
+}
+},
+"heat-router": {
+"class": "HeatConductor",
+"region": "heat-router 96x96",
+"fields": {
+"drawer": {
+"base": ""
+}
+}
+},
+"slag-incinerator": {
+"class": "ItemIncinerator",
+"region": "slag-incinerator 32x32",
+"fields": {
+"topRegion": "slag-incinerator-top 10x10"
+}
+},
+"carbide-crucible": {
+"class": "HeatCrafter",
+"region": "carbide-crucible 96x96",
+"fields": {
+"drawer": {
+"base": ""
+}
+}
+},
+"slag-centrifuge": {
+"class": "GenericCrafter",
+"region": "slag-centrifuge 96x96",
+"fields": {
+"drawer": {
+"base": ""
+}
+}
+},
+"surge-crucible": {
+"class": "HeatCrafter",
+"region": "surge-crucible 96x96",
+"fields": {
+"drawer": {
+"base": ""
+}
+}
+},
+"cyanogen-synthesizer": {
+"class": "HeatCrafter",
+"region": "cyanogen-synthesizer 96x96",
+"fields": {
+"drawer": {
+"base": ""
+}
+}
+},
+"phase-synthesizer": {
+"class": "HeatCrafter",
+"region": "phase-synthesizer 96x96",
+"fields": {
+"drawer": {
+"base": ""
+}
+}
+},
+"heat-reactor": {
+"class": "HeatProducer",
+"region": "heat-reactor 96x96",
+"fields": {
+"drawer": {
+"base": ""
+}
+}
+},
+"copper-wall": {
+"class": "Wall",
+"region": "copper-wall 32x32",
+"fields": {}
+},
+"copper-wall-large": {
+"class": "Wall",
+"region": "copper-wall-large 64x64",
+"fields": {}
+},
+"titanium-wall": {
+"class": "Wall",
+"region": "titanium-wall 32x32",
+"fields": {}
+},
+"titanium-wall-large": {
+"class": "Wall",
+"region": "titanium-wall-large 64x64",
+"fields": {}
+},
+"plastanium-wall": {
+"class": "Wall",
+"region": "plastanium-wall 32x32",
+"fields": {}
+},
+"plastanium-wall-large": {
+"class": "Wall",
+"region": "plastanium-wall-large 64x64",
+"fields": {}
+},
+"thorium-wall": {
+"class": "Wall",
+"region": "thorium-wall 32x32",
+"fields": {}
+},
+"thorium-wall-large": {
+"class": "Wall",
+"region": "thorium-wall-large 64x64",
+"fields": {}
+},
+"phase-wall": {
+"class": "Wall",
+"region": "phase-wall 32x32",
+"fields": {}
+},
+"phase-wall-large": {
+"class": "Wall",
+"region": "phase-wall-large 64x64",
+"fields": {}
+},
+"surge-wall": {
+"class": "Wall",
+"region": "surge-wall 32x32",
+"fields": {}
+},
+"surge-wall-large": {
+"class": "Wall",
+"region": "surge-wall-large 64x64",
+"fields": {}
+},
+"door": {
+"class": "Door",
+"region": "door 32x32",
+"fields": {}
+},
+"door-large": {
+"class": "Door",
+"region": "door-large 64x64",
+"fields": {}
+},
+"scrap-wall": {
+"class": "Wall",
+"region": "scrap-wall1 32x32",
+"fields": {}
+},
+"scrap-wall-large": {
+"class": "Wall",
+"region": "scrap-wall-large1 64x64",
+"fields": {}
+},
+"scrap-wall-huge": {
+"class": "Wall",
+"region": "scrap-wall-huge1 96x96",
+"fields": {}
+},
+"scrap-wall-gigantic": {
+"class": "Wall",
+"region": "scrap-wall-gigantic 128x128",
+"fields": {}
+},
+"thruster": {
+"class": "Thruster",
+"region": "thruster 128x128",
+"fields": {
+"topRegion": "thruster-top 128x90"
+}
+},
+"beryllium-wall": {
+"class": "Wall",
+"region": "beryllium-wall 32x32",
+"fields": {}
+},
+"beryllium-wall-large": {
+"class": "Wall",
+"region": "beryllium-wall-large 64x64",
+"fields": {}
+},
+"tungsten-wall": {
+"class": "Wall",
+"region": "tungsten-wall 32x32",
+"fields": {}
+},
+"tungsten-wall-large": {
+"class": "Wall",
+"region": "tungsten-wall-large 64x64",
+"fields": {}
+},
+"blast-door": {
+"class": "AutoDoor",
+"region": "blast-door 64x64",
+"fields": {}
+},
+"reinforced-surge-wall": {
+"class": "Wall",
+"region": "reinforced-surge-wall 32x32",
+"fields": {}
+},
+"reinforced-surge-wall-large": {
+"class": "Wall",
+"region": "reinforced-surge-wall-large 64x64",
+"fields": {}
+},
+"carbide-wall": {
+"class": "Wall",
+"region": "carbide-wall 32x32",
+"fields": {}
+},
+"carbide-wall-large": {
+"class": "Wall",
+"region": "carbide-wall-large 64x64",
+"fields": {}
+},
+"shielded-wall": {
+"class": "ShieldWall",
+"region": "shielded-wall 64x64",
+"fields": {}
+},
+"mender": {
+"class": "MendProjector",
+"region": "mender 32x32",
+"fields": {
+"topRegion": "mender-top 18x18"
+}
+},
+"mend-projector": {
+"class": "MendProjector",
+"region": "mend-projector 64x64",
+"fields": {
+"topRegion": "mend-projector-top 42x42"
+}
+},
+"overdrive-projector": {
+"class": "OverdriveProjector",
+"region": "overdrive-projector 64x64",
+"fields": {
+"topRegion": "overdrive-projector-top 42x42"
+}
+},
+"overdrive-dome": {
+"class": "OverdriveProjector",
+"region": "overdrive-dome 96x96",
+"fields": {
+"topRegion": "overdrive-dome-top 62x62"
+}
+},
+"force-projector": {
+"class": "ForceProjector",
+"region": "force-projector 96x96",
+"fields": {
+"topRegion": "force-projector-top 50x50"
+}
+},
+"shock-mine": {
+"class": "ShockMine",
+"region": "shock-mine 26x26",
+"fields": {}
+},
+"radar": {
+"class": "Radar",
+"region": "radar 34x22",
+"fields": {
+"baseRegion": "radar-base 32x32"
+}
+},
+"build-tower": {
+"class": "BuildTurret",
+"region": "build-tower 94x96",
+"fields": {
+"baseRegion": "build-tower-base 96x96"
+}
+},
+"regen-projector": {
+"class": "RegenProjector",
+"region": "regen-projector 96x96",
+"fields": {
+"drawer": {
+"base": ""
+}
+}
+},
+"shockwave-tower": {
+"class": "ShockwaveTower",
+"region": "shockwave-tower 96x96",
+"fields": {}
+},
+"shield-projector": {
+"class": "BaseShield",
+"region": "shield-projector 96x96",
+"fields": {}
+},
+"large-shield-projector": {
+"class": "BaseShield",
+"region": "large-shield-projector 128x128",
+"fields": {}
+},
+"conveyor": {
+"class": "Conveyor",
+"region": "(없음)",
+"fields": {}
+},
+"titanium-conveyor": {
+"class": "Conveyor",
+"region": "(없음)",
+"fields": {}
+},
+"plastanium-conveyor": {
+"class": "StackConveyor",
+"region": "plastanium-conveyor 32x32",
+"fields": {}
+},
+"armored-conveyor": {
+"class": "ArmoredConveyor",
+"region": "(없음)",
+"fields": {}
+},
+"junction": {
+"class": "Junction",
+"region": "junction 32x32",
+"fields": {}
+},
+"bridge-conveyor": {
+"class": "BufferedItemBridge",
+"region": "bridge-conveyor 32x32",
+"fields": {}
+},
+"phase-conveyor": {
+"class": "ItemBridge",
+"region": "phase-conveyor 32x32",
+"fields": {}
+},
+"sorter": {
+"class": "Sorter",
+"region": "sorter 32x32",
+"fields": {}
+},
+"inverted-sorter": {
+"class": "Sorter",
+"region": "inverted-sorter 32x32",
+"fields": {}
+},
+"router": {
+"class": "Router",
+"region": "router 32x32",
+"fields": {}
+},
+"distributor": {
+"class": "Router",
+"region": "distributor 64x64",
+"fields": {}
+},
+"overflow-gate": {
+"class": "OverflowGate",
+"region": "overflow-gate 32x32",
+"fields": {}
+},
+"underflow-gate": {
+"class": "OverflowGate",
+"region": "underflow-gate 32x32",
+"fields": {}
+},
+"unloader": {
+"class": "Unloader",
+"region": "unloader 32x32",
+"fields": {}
+},
+"mass-driver": {
+"class": "MassDriver",
+"region": "mass-driver 98x98",
+"fields": {
+"baseRegion": "mass-driver-base 96x96"
+}
+},
+"duct": {
+"class": "Duct",
+"region": "(없음)",
+"fields": {}
+},
+"armored-duct": {
+"class": "Duct",
+"region": "(없음)",
+"fields": {}
+},
+"duct-router": {
+"class": "DuctRouter",
+"region": "duct-router 32x32",
+"fields": {
+"topRegion": "duct-router-top 18x18"
+}
+},
+"overflow-duct": {
+"class": "OverflowDuct",
+"region": "overflow-duct 32x32",
+"fields": {
+"topRegion": "overflow-duct-top 12x12"
+}
+},
+"underflow-duct": {
+"class": "OverflowDuct",
+"region": "underflow-duct 32x32",
+"fields": {
+"topRegion": "underflow-duct-top 12x32"
+}
+},
+"duct-bridge": {
+"class": "DuctBridge",
+"region": "duct-bridge 32x32",
+"fields": {}
+},
+"duct-unloader": {
+"class": "DirectionalUnloader",
+"region": "duct-unloader 32x32",
+"fields": {
+"topRegion": "duct-unloader-top 32x10"
+}
+},
+"surge-conveyor": {
+"class": "StackConveyor",
+"region": "surge-conveyor 32x32",
+"fields": {}
+},
+"surge-router": {
+"class": "StackRouter",
+"region": "surge-router 32x32",
+"fields": {
+"topRegion": "surge-router-top 18x18"
+}
+},
+"unit-cargo-loader": {
+"class": "UnitCargoLoader",
+"region": "unit-cargo-loader 96x96",
+"fields": {}
+},
+"unit-cargo-unload-point": {
+"class": "UnitCargoUnloadPoint",
+"region": "unit-cargo-unload-point 64x64",
+"fields": {
+"topRegion": "unit-cargo-unload-point-top 18x18"
+}
+},
+"mechanical-pump": {
+"class": "Pump",
+"region": "mechanical-pump 32x32",
+"fields": {
+"drawer": {
+"base": ""
+},
+"topRegion": "(없음)"
+}
+},
+"rotary-pump": {
+"class": "Pump",
+"region": "rotary-pump 64x64",
+"fields": {
+"drawer": {
+"base": ""
+},
+"topRegion": "(없음)"
+}
+},
+"impulse-pump": {
+"class": "Pump",
+"region": "impulse-pump 96x96",
+"fields": {
+"drawer": {
+"base": ""
+},
+"topRegion": "(없음)"
+}
+},
+"conduit": {
+"class": "Conduit",
+"region": "(없음)",
+"fields": {
+"topRegion": "(없음)"
+}
+},
+"pulse-conduit": {
+"class": "Conduit",
+"region": "(없음)",
+"fields": {
+"topRegion": "(없음)"
+}
+},
+"plated-conduit": {
+"class": "ArmoredConduit",
+"region": "(없음)",
+"fields": {
+"topRegion": "(없음)"
+}
+},
+"liquid-router": {
+"class": "LiquidRouter",
+"region": "liquid-router 32x32",
+"fields": {
+"topRegion": "(없음)"
+}
+},
+"liquid-container": {
+"class": "LiquidRouter",
+"region": "liquid-container 64x64",
+"fields": {
+"topRegion": "(없음)"
+}
+},
+"liquid-tank": {
+"class": "LiquidRouter",
+"region": "liquid-tank 96x96",
+"fields": {
+"topRegion": "(없음)"
+}
+},
+"liquid-junction": {
+"class": "LiquidJunction",
+"region": "liquid-junction 32x32",
+"fields": {
+"topRegion": "(없음)"
+}
+},
+"bridge-conduit": {
+"class": "LiquidBridge",
+"region": "bridge-conduit 32x32",
+"fields": {}
+},
+"phase-conduit": {
+"class": "LiquidBridge",
+"region": "phase-conduit 32x32",
+"fields": {}
+},
+"reinforced-pump": {
+"class": "Pump",
+"region": "reinforced-pump 64x64",
+"fields": {
+"drawer": {
+"base": ""
+},
+"topRegion": "(없음)"
+}
+},
+"reinforced-conduit": {
+"class": "ArmoredConduit",
+"region": "(없음)",
+"fields": {
+"topRegion": "(없음)"
+}
+},
+"reinforced-liquid-junction": {
+"class": "LiquidJunction",
+"region": "reinforced-liquid-junction 32x32",
+"fields": {
+"topRegion": "(없음)"
+}
+},
+"reinforced-bridge-conduit": {
+"class": "DirectionLiquidBridge",
+"region": "reinforced-bridge-conduit 32x32",
+"fields": {}
+},
+"reinforced-liquid-router": {
+"class": "LiquidRouter",
+"region": "reinforced-liquid-router 32x32",
+"fields": {
+"topRegion": "(없음)"
+}
+},
+"reinforced-liquid-container": {
+"class": "LiquidRouter",
+"region": "reinforced-liquid-container 64x64",
+"fields": {
+"topRegion": "(없음)"
+}
+},
+"reinforced-liquid-tank": {
+"class": "LiquidRouter",
+"region": "reinforced-liquid-tank 96x96",
+"fields": {
+"topRegion": "(없음)"
+}
+},
+"power-node": {
+"class": "PowerNode",
+"region": "power-node 32x32",
+"fields": {}
+},
+"power-node-large": {
+"class": "PowerNode",
+"region": "power-node-large 64x64",
+"fields": {}
+},
+"surge-tower": {
+"class": "PowerNode",
+"region": "surge-tower 64x64",
+"fields": {}
+},
+"diode": {
+"class": "PowerDiode",
+"region": "diode 32x32",
+"fields": {}
+},
+"battery": {
+"class": "Battery",
+"region": "battery 32x32",
+"fields": {
+"drawer": {
+"base": ""
+}
+}
+},
+"battery-large": {
+"class": "Battery",
+"region": "battery-large 96x96",
+"fields": {
+"drawer": {
+"base": ""
+}
+}
+},
+"combustion-generator": {
+"class": "ConsumeGenerator",
+"region": "combustion-generator 32x32",
+"fields": {
+"drawer": {
+"base": ""
+}
+}
+},
+"thermal-generator": {
+"class": "ThermalGenerator",
+"region": "thermal-generator 64x64",
+"fields": {
+"drawer": {
+"base": ""
+}
+}
+},
+"steam-generator": {
+"class": "ConsumeGenerator",
+"region": "steam-generator 64x64",
+"fields": {
+"drawer": {
+"base": ""
+}
+}
+},
+"differential-generator": {
+"class": "ConsumeGenerator",
+"region": "differential-generator 96x96",
+"fields": {
+"drawer": {
+"base": ""
+}
+}
+},
+"rtg-generator": {
+"class": "ConsumeGenerator",
+"region": "rtg-generator 64x64",
+"fields": {
+"drawer": {
+"base": ""
+}
+}
+},
+"solar-panel": {
+"class": "SolarGenerator",
+"region": "solar-panel 32x32",
+"fields": {
+"drawer": {
+"base": ""
+}
+}
+},
+"solar-panel-large": {
+"class": "SolarGenerator",
+"region": "solar-panel-large 96x96",
+"fields": {
+"drawer": {
+"base": ""
+}
+}
+},
+"thorium-reactor": {
+"class": "NuclearReactor",
+"region": "thorium-reactor 96x96",
+"fields": {
+"topRegion": "thorium-reactor-top 20x20",
+"drawer": {
+"base": ""
+}
+}
+},
+"impact-reactor": {
+"class": "ImpactReactor",
+"region": "impact-reactor 128x128",
+"fields": {
+"drawer": {
+"base": ""
+}
+}
+},
+"beam-node": {
+"class": "BeamNode",
+"region": "beam-node 32x32",
+"fields": {}
+},
+"beam-tower": {
+"class": "BeamNode",
+"region": "beam-tower 96x96",
+"fields": {}
+},
+"beam-link": {
+"class": "LongPowerNode",
+"region": "beam-link 96x96",
+"fields": {}
+},
+"turbine-condenser": {
+"class": "ThermalGenerator",
+"region": "turbine-condenser 96x96",
+"fields": {
+"drawer": {
+"base": ""
+}
+}
+},
+"chemical-combustion-chamber": {
+"class": "ConsumeGenerator",
+"region": "chemical-combustion-chamber 96x96",
+"fields": {
+"drawer": {
+"base": ""
+}
+}
+},
+"pyrolysis-generator": {
+"class": "ConsumeGenerator",
+"region": "pyrolysis-generator 96x96",
+"fields": {
+"drawer": {
+"base": ""
+}
+}
+},
+"flux-reactor": {
+"class": "VariableReactor",
+"region": "flux-reactor 160x160",
+"fields": {
+"drawer": {
+"base": ""
+}
+}
+},
+"neoplasia-reactor": {
+"class": "HeaterGenerator",
+"region": "neoplasia-reactor 160x160",
+"fields": {
+"drawer": {
+"base": ""
+}
+}
+},
+"mechanical-drill": {
+"class": "Drill",
+"region": "mechanical-drill 64x64",
+"fields": {
+"topRegion": "mechanical-drill-top 34x34"
+}
+},
+"pneumatic-drill": {
+"class": "Drill",
+"region": "pneumatic-drill 64x64",
+"fields": {
+"topRegion": "pneumatic-drill-top 34x34"
+}
+},
+"laser-drill": {
+"class": "Drill",
+"region": "laser-drill 96x96",
+"fields": {
+"topRegion": "laser-drill-top 50x50"
+}
+},
+"blast-drill": {
+"class": "Drill",
+"region": "blast-drill 128x128",
+"fields": {
+"topRegion": "blast-drill-top 50x50"
+}
+},
+"water-extractor": {
+"class": "SolidPump",
+"region": "water-extractor 64x64",
+"fields": {
+"drawer": {
+"base": ""
+},
+"topRegion": "water-extractor-top 42x42"
+}
+},
+"cultivator": {
+"class": "AttributeCrafter",
+"region": "cultivator 64x64",
+"fields": {
+"drawer": {
+"base": ""
+}
+}
+},
+"oil-extractor": {
+"class": "Fracker",
+"region": "oil-extractor 96x96",
+"fields": {
+"drawer": {
+"base": ""
+},
+"topRegion": "oil-extractor-top 42x42"
+}
+},
+"vent-condenser": {
+"class": "AttributeCrafter",
+"region": "vent-condenser 94x94",
+"fields": {
+"drawer": {
+"base": ""
+}
+}
+},
+"cliff-crusher": {
+"class": "WallCrafter",
+"region": "cliff-crusher 64x64",
+"fields": {
+"topRegion": "cliff-crusher-top 58x38"
+}
+},
+"large-cliff-crusher": {
+"class": "WallCrafter",
+"region": "large-cliff-crusher 96x96",
+"fields": {
+"topRegion": "large-cliff-crusher-top 86x72"
+}
+},
+"plasma-bore": {
+"class": "BeamDrill",
+"region": "plasma-bore 64x64",
+"fields": {
+"topRegion": "plasma-bore-top 58x56"
+}
+},
+"large-plasma-bore": {
+"class": "BeamDrill",
+"region": "large-plasma-bore 96x96",
+"fields": {
+"topRegion": "large-plasma-bore-top 96x80"
+}
+},
+"impact-drill": {
+"class": "BurstDrill",
+"region": "impact-drill 128x128",
+"fields": {
+"topRegion": "impact-drill-top 108x108"
+}
+},
+"eruption-drill": {
+"class": "BurstDrill",
+"region": "eruption-drill 160x160",
+"fields": {
+"topRegion": "eruption-drill-top 108x108"
+}
+},
+"core-shard": {
+"class": "CoreBlock",
+"region": "core-shard 96x96",
+"fields": {}
+},
+"core-foundation": {
+"class": "CoreBlock",
+"region": "core-foundation 128x128",
+"fields": {}
+},
+"core-nucleus": {
+"class": "CoreBlock",
+"region": "core-nucleus 160x160",
+"fields": {}
+},
+"core-bastion": {
+"class": "CoreBlock",
+"region": "core-bastion 128x128",
+"fields": {}
+},
+"core-citadel": {
+"class": "CoreBlock",
+"region": "core-citadel 160x160",
+"fields": {}
+},
+"core-acropolis": {
+"class": "CoreBlock",
+"region": "core-acropolis 192x192",
+"fields": {}
+},
+"container": {
+"class": "StorageBlock",
+"region": "container 64x64",
+"fields": {}
+},
+"vault": {
+"class": "StorageBlock",
+"region": "vault 96x96",
+"fields": {}
+},
+"reinforced-container": {
+"class": "StorageBlock",
+"region": "reinforced-container 64x64",
+"fields": {}
+},
+"reinforced-vault": {
+"class": "StorageBlock",
+"region": "reinforced-vault 96x96",
+"fields": {}
+},
+"duo": {
+"class": "ItemTurret",
+"region": "duo 26x28",
+"fields": {
+"drawer": {
+"base": "block-1 32x32"
+}
+}
+},
+"scatter": {
+"class": "ItemTurret",
+"region": "scatter 54x58",
+"fields": {
+"drawer": {
+"base": "block-2 64x64"
+}
+}
+},
+"scorch": {
+"class": "ItemTurret",
+"region": "scorch 34x34",
+"fields": {
+"drawer": {
+"base": "block-1 32x32"
+}
+}
+},
+"hail": {
+"class": "ItemTurret",
+"region": "hail 34x34",
+"fields": {
+"drawer": {
+"base": "block-1 32x32"
+}
+}
+},
+"wave": {
+"class": "LiquidTurret",
+"region": "wave 58x66",
+"fields": {
+"drawer": {
+"base": "block-2 64x64"
+}
+}
+},
+"lancer": {
+"class": "PowerTurret",
+"region": "lancer 60x66",
+"fields": {
+"drawer": {
+"base": "block-2 64x64"
+}
+}
+},
+"arc": {
+"class": "PowerTurret",
+"region": "arc 34x34",
+"fields": {
+"drawer": {
+"base": "block-1 32x32"
+}
+}
+},
+"parallax": {
+"class": "TractorBeamTurret",
+"region": "parallax 46x56",
+"fields": {
+"baseRegion": "block-2 64x64"
+}
+},
+"swarmer": {
+"class": "ItemTurret",
+"region": "swarmer 66x66",
+"fields": {
+"drawer": {
+"base": "block-2 64x64"
+}
+}
+},
+"salvo": {
+"class": "ItemTurret",
+"region": "(없음)",
+"fields": {
+"drawer": {
+"base": "block-2 64x64"
+}
+}
+},
+"segment": {
+"class": "PointDefenseTurret",
+"region": "segment 54x56",
+"fields": {
+"baseRegion": "block-2 64x64"
+}
+},
+"tsunami": {
+"class": "LiquidTurret",
+"region": "tsunami 98x98",
+"fields": {
+"drawer": {
+"base": "block-3 96x96"
+}
+}
+},
+"fuse": {
+"class": "ItemTurret",
+"region": "fuse 98x98",
+"fields": {
+"drawer": {
+"base": "block-3 96x96"
+}
+}
+},
+"ripple": {
+"class": "ItemTurret",
+"region": "ripple 88x98",
+"fields": {
+"drawer": {
+"base": "block-3 96x96"
+}
+}
+},
+"cyclone": {
+"class": "ItemTurret",
+"region": "cyclone 74x84",
+"fields": {
+"drawer": {
+"base": "block-3 96x96"
+}
+}
+},
+"foreshadow": {
+"class": "ItemTurret",
+"region": "foreshadow 128x130",
+"fields": {
+"drawer": {
+"base": "block-4 128x128"
+}
+}
+},
+"spectre": {
+"class": "ItemTurret",
+"region": "spectre 114x130",
+"fields": {
+"drawer": {
+"base": "block-4 128x128"
+}
+}
+},
+"meltdown": {
+"class": "LaserTurret",
+"region": "meltdown 130x130",
+"fields": {
+"drawer": {
+"base": "block-4 128x128"
+}
+}
+},
+"breach": {
+"class": "ItemTurret",
+"region": "breach 94x98",
+"fields": {
+"drawer": {
+"base": "reinforced-block-3 96x96"
+}
+}
+},
+"diffuse": {
+"class": "ItemTurret",
+"region": "diffuse 90x86",
+"fields": {
+"drawer": {
+"base": "reinforced-block-3 96x96"
+}
+}
+},
+"sublimate": {
+"class": "ContinuousLiquidTurret",
+"region": "sublimate 62x86",
+"fields": {
+"drawer": {
+"base": "reinforced-block-3 96x96"
+}
+}
+},
+"titan": {
+"class": "ItemTurret",
+"region": "titan 66x120",
+"fields": {
+"drawer": {
+"base": "reinforced-block-4 128x128"
+}
+}
+},
+"disperse": {
+"class": "ItemTurret",
+"region": "(없음)",
+"fields": {
+"drawer": {
+"base": "reinforced-block-4 128x128"
+}
+}
+},
+"afflict": {
+"class": "PowerTurret",
+"region": "afflict 64x126",
+"fields": {
+"drawer": {
+"base": "reinforced-block-4 128x128"
+}
+}
+},
+"lustre": {
+"class": "ContinuousTurret",
+"region": "(없음)",
+"fields": {
+"drawer": {
+"base": "reinforced-block-4 128x128"
+}
+}
+},
+"scathe": {
+"class": "ItemTurret",
+"region": "(없음)",
+"fields": {
+"drawer": {
+"base": "reinforced-block-4 128x128"
+}
+}
+},
+"smite": {
+"class": "ItemTurret",
+"region": "(없음)",
+"fields": {
+"drawer": {
+"base": "reinforced-block-5 160x160"
+}
+}
+},
+"malign": {
+"class": "PowerTurret",
+"region": "(없음)",
+"fields": {
+"drawer": {
+"base": "reinforced-block-5 160x160"
+}
+}
+},
+"ground-factory": {
+"class": "UnitFactory",
+"region": "ground-factory 96x96",
+"fields": {
+"topRegion": "factory-top-3 96x96",
+"outRegion": "factory-out-3 96x88",
+"inRegion": "factory-in-3 96x88"
+}
+},
+"air-factory": {
+"class": "UnitFactory",
+"region": "air-factory 96x96",
+"fields": {
+"topRegion": "factory-top-3 96x96",
+"outRegion": "factory-out-3 96x88",
+"inRegion": "factory-in-3 96x88"
+}
+},
+"naval-factory": {
+"class": "UnitFactory",
+"region": "naval-factory 96x96",
+"fields": {
+"topRegion": "factory-top-3 96x96",
+"outRegion": "factory-out-3 96x88",
+"inRegion": "factory-in-3 96x88"
+}
+},
+"additive-reconstructor": {
+"class": "Reconstructor",
+"region": "additive-reconstructor 96x96",
+"fields": {
+"topRegion": "additive-reconstructor-top 96x96",
+"outRegion": "factory-out-3 96x88",
+"inRegion": "factory-in-3 96x88"
+}
+},
+"multiplicative-reconstructor": {
+"class": "Reconstructor",
+"region": "multiplicative-reconstructor 160x160",
+"fields": {
+"topRegion": "multiplicative-reconstructor-top 160x160",
+"outRegion": "factory-out-5 160x148",
+"inRegion": "factory-in-5 160x148"
+}
+},
+"exponential-reconstructor": {
+"class": "Reconstructor",
+"region": "exponential-reconstructor 224x224",
+"fields": {
+"topRegion": "exponential-reconstructor-top 224x224",
+"outRegion": "factory-out-7 224x206",
+"inRegion": "factory-in-7 224x206"
+}
+},
+"tetrative-reconstructor": {
+"class": "Reconstructor",
+"region": "tetrative-reconstructor 288x288",
+"fields": {
+"topRegion": "tetrative-reconstructor-top 288x288",
+"outRegion": "factory-out-9 288x264",
+"inRegion": "factory-in-9 288x264"
+}
+},
+"repair-point": {
+"class": "RepairTurret",
+"region": "repair-point 26x34",
+"fields": {
+"baseRegion": "repair-point-base 32x32"
+}
+},
+"repair-turret": {
+"class": "RepairTurret",
+"region": "repair-turret 64x66",
+"fields": {
+"baseRegion": "block-2 64x64"
+}
+},
+"tank-fabricator": {
+"class": "UnitFactory",
+"region": "tank-fabricator 96x96",
+"fields": {
+"topRegion": "tank-fabricator-top 96x96",
+"outRegion": "factory-out-3-dark 96x88",
+"inRegion": "factory-in-3-dark 96x88"
+}
+},
+"ship-fabricator": {
+"class": "UnitFactory",
+"region": "ship-fabricator 96x96",
+"fields": {
+"topRegion": "ship-fabricator-top 96x96",
+"outRegion": "factory-out-3-dark 96x88",
+"inRegion": "factory-in-3-dark 96x88"
+}
+},
+"mech-fabricator": {
+"class": "UnitFactory",
+"region": "mech-fabricator 96x96",
+"fields": {
+"topRegion": "mech-fabricator-top 96x96",
+"outRegion": "factory-out-3-dark 96x88",
+"inRegion": "factory-in-3-dark 96x88"
+}
+},
+"tank-refabricator": {
+"class": "Reconstructor",
+"region": "tank-refabricator 96x96",
+"fields": {
+"topRegion": "tank-refabricator-top 96x96",
+"outRegion": "factory-out-3-dark 96x88",
+"inRegion": "factory-in-3-dark 96x88"
+}
+},
+"ship-refabricator": {
+"class": "Reconstructor",
+"region": "ship-refabricator 96x96",
+"fields": {
+"topRegion": "ship-refabricator-top 96x96",
+"outRegion": "factory-out-3-dark 96x88",
+"inRegion": "factory-in-3-dark 96x88"
+}
+},
+"mech-refabricator": {
+"class": "Reconstructor",
+"region": "mech-refabricator 96x96",
+"fields": {
+"topRegion": "mech-refabricator-top 96x96",
+"outRegion": "factory-out-3-dark 96x88",
+"inRegion": "factory-in-3-dark 96x88"
+}
+},
+"prime-refabricator": {
+"class": "Reconstructor",
+"region": "prime-refabricator 160x160",
+"fields": {
+"topRegion": "prime-refabricator-top 160x160",
+"outRegion": "factory-out-5-dark 160x148",
+"inRegion": "factory-in-5-dark 160x148"
+}
+},
+"tank-assembler": {
+"class": "UnitAssembler",
+"region": "tank-assembler 160x160",
+"fields": {
+"sideRegion1": "tank-assembler-side1 160x94",
+"sideRegion2": "tank-assembler-side2 160x94",
+"topRegion": "tank-assembler-top 160x160",
+"outRegion": "factory-out-5-dark 160x148",
+"inRegion": "factory-in-5-dark 160x148"
+}
+},
+"ship-assembler": {
+"class": "UnitAssembler",
+"region": "ship-assembler 160x160",
+"fields": {
+"sideRegion1": "ship-assembler-side1 160x94",
+"sideRegion2": "ship-assembler-side2 160x94",
+"topRegion": "ship-assembler-top 160x160",
+"outRegion": "factory-out-5-dark 160x148",
+"inRegion": "factory-in-5-dark 160x148"
+}
+},
+"mech-assembler": {
+"class": "UnitAssembler",
+"region": "mech-assembler 160x160",
+"fields": {
+"sideRegion1": "mech-assembler-side1 160x94",
+"sideRegion2": "mech-assembler-side2 160x94",
+"topRegion": "mech-assembler-top 160x160",
+"outRegion": "factory-out-5-dark 160x148",
+"inRegion": "factory-in-5-dark 160x148"
+}
+},
+"basic-assembler-module": {
+"class": "UnitAssemblerModule",
+"region": "basic-assembler-module 160x160",
+"fields": {
+"sideRegion1": "basic-assembler-module-side1 160x124",
+"sideRegion2": "basic-assembler-module-side2 160x124",
+"topRegion": "basic-assembler-module-top 4x4",
+"outRegion": "factory-out-5-dark 160x148",
+"inRegion": "factory-in-5-dark 160x148"
+}
+},
+"unit-repair-tower": {
+"class": "RepairTower",
+"region": "unit-repair-tower 64x64",
+"fields": {}
+},
+"payload-conveyor": {
+"class": "PayloadConveyor",
+"region": "payload-conveyor 96x96",
+"fields": {
+"topRegion": "payload-conveyor-top 96x96"
+}
+},
+"payload-router": {
+"class": "PayloadRouter",
+"region": "payload-router 96x96",
+"fields": {
+"topRegion": "payload-router-top 74x52"
+}
+},
+"reinforced-payload-conveyor": {
+"class": "PayloadConveyor",
+"region": "reinforced-payload-conveyor 96x96",
+"fields": {
+"topRegion": "reinforced-payload-conveyor-top 96x96"
+}
+},
+"reinforced-payload-router": {
+"class": "PayloadRouter",
+"region": "reinforced-payload-router 96x96",
+"fields": {
+"topRegion": "reinforced-payload-router-top 62x52"
+}
+},
+"payload-mass-driver": {
+"class": "PayloadMassDriver",
+"region": "payload-mass-driver 96x98",
+"fields": {
+"baseRegion": "payload-mass-driver-base 96x96",
+"topRegion": "payload-mass-driver-top 96x96",
+"outRegion": "factory-out-3-dark 96x88",
+"inRegion": "factory-in-3-dark 96x88"
+}
+},
+"large-payload-mass-driver": {
+"class": "PayloadMassDriver",
+"region": "large-payload-mass-driver 162x160",
+"fields": {
+"baseRegion": "large-payload-mass-driver-base 160x160",
+"topRegion": "large-payload-mass-driver-top 160x160",
+"outRegion": "factory-out-5-dark 160x148",
+"inRegion": "factory-in-5-dark 160x148"
+}
+},
+"small-deconstructor": {
+"class": "PayloadDeconstructor",
+"region": "small-deconstructor 96x96",
+"fields": {
+"topRegion": "small-deconstructor-top 96x96",
+"outRegion": "factory-out-3-dark 96x88",
+"inRegion": "factory-in-3-dark 96x88"
+}
+},
+"deconstructor": {
+"class": "PayloadDeconstructor",
+"region": "deconstructor 160x160",
+"fields": {
+"topRegion": "deconstructor-top 160x160",
+"outRegion": "factory-out-5-dark 160x148",
+"inRegion": "factory-in-5-dark 160x148"
+}
+},
+"constructor": {
+"class": "Constructor",
+"region": "constructor 96x96",
+"fields": {
+"topRegion": "constructor-top 96x96",
+"outRegion": "factory-out-3-dark 96x88",
+"inRegion": "factory-in-3-dark 96x88"
+}
+},
+"large-constructor": {
+"class": "Constructor",
+"region": "large-constructor 160x160",
+"fields": {
+"topRegion": "large-constructor-top 160x160",
+"outRegion": "factory-out-5-dark 160x148",
+"inRegion": "factory-in-5-dark 160x148"
+}
+},
+"payload-loader": {
+"class": "PayloadLoader",
+"region": "payload-loader 96x96",
+"fields": {
+"topRegion": "payload-loader-top 96x96",
+"outRegion": "factory-out-3-dark 96x88",
+"inRegion": "factory-in-3-dark 96x88"
+}
+},
+"payload-unloader": {
+"class": "PayloadUnloader",
+"region": "payload-unloader 96x96",
+"fields": {
+"topRegion": "payload-unloader-top 96x96",
+"outRegion": "factory-out-3-dark 96x88",
+"inRegion": "factory-in-3-dark 96x88"
+}
+},
+"power-source": {
+"class": "PowerSource",
+"region": "power-source 32x32",
+"fields": {}
+},
+"power-void": {
+"class": "PowerVoid",
+"region": "power-void 32x32",
+"fields": {}
+},
+"item-source": {
+"class": "ItemSource",
+"region": "item-source 32x32",
+"fields": {}
+},
+"item-void": {
+"class": "ItemVoid",
+"region": "item-void 32x32",
+"fields": {}
+},
+"liquid-source": {
+"class": "LiquidSource",
+"region": "liquid-source 32x32",
+"fields": {}
+},
+"liquid-void": {
+"class": "LiquidVoid",
+"region": "liquid-void 32x32",
+"fields": {}
+},
+"payload-source": {
+"class": "PayloadSource",
+"region": "payload-source 160x160",
+"fields": {
+"topRegion": "payload-source-top 118x118",
+"outRegion": "factory-out-5 160x148",
+"inRegion": "factory-in-5 160x148"
+}
+},
+"payload-void": {
+"class": "PayloadVoid",
+"region": "payload-void 160x160",
+"fields": {
+"topRegion": "payload-void-top 126x126",
+"outRegion": "factory-out-5 160x148",
+"inRegion": "factory-in-5 160x148"
+}
+},
+"heat-source": {
+"class": "HeatProducer",
+"region": "heat-source 32x32",
+"fields": {
+"drawer": {
+"base": ""
+}
+}
+},
+"target-dummy": {
+"class": "TargetDummy",
+"region": "target-dummy 64x64",
+"fields": {}
+},
+"illuminator": {
+"class": "LightBlock",
+"region": "illuminator 32x32",
+"fields": {
+"topRegion": "illuminator-top 18x18"
+}
+},
+"legacy-mech-pad": {
+"class": "LegacyMechPad",
+"region": "(없음)",
+"fields": {}
+},
+"legacy-unit-factory": {
+"class": "LegacyUnitFactory",
+"region": "(없음)",
+"fields": {}
+},
+"legacy-unit-factory-air": {
+"class": "LegacyUnitFactory",
+"region": "(없음)",
+"fields": {}
+},
+"legacy-unit-factory-ground": {
+"class": "LegacyUnitFactory",
+"region": "(없음)",
+"fields": {}
+},
+"command-center": {
+"class": "LegacyCommandCenter",
+"region": "(없음)",
+"fields": {}
+},
+"launch-pad": {
+"class": "LaunchPad",
+"region": "launch-pad 96x96",
+"fields": {}
+},
+"advanced-launch-pad": {
+"class": "LaunchPad",
+"region": "advanced-launch-pad 128x128",
+"fields": {}
+},
+"landing-pad": {
+"class": "LandingPad",
+"region": "landing-pad 128x128",
+"fields": {}
+},
+"interplanetary-accelerator": {
+"class": "Accelerator",
+"region": "interplanetary-accelerator 224x224",
+"fields": {}
+},
+"message": {
+"class": "MessageBlock",
+"region": "message 32x32",
+"fields": {}
+},
+"switch": {
+"class": "SwitchBlock",
+"region": "switch 32x32",
+"fields": {}
+},
+"micro-processor": {
+"class": "LogicBlock",
+"region": "micro-processor 32x32",
+"fields": {}
+},
+"logic-processor": {
+"class": "LogicBlock",
+"region": "logic-processor 64x64",
+"fields": {}
+},
+"hyper-processor": {
+"class": "LogicBlock",
+"region": "hyper-processor 96x96",
+"fields": {}
+},
+"memory-cell": {
+"class": "MemoryBlock",
+"region": "memory-cell 32x32",
+"fields": {}
+},
+"memory-bank": {
+"class": "MemoryBlock",
+"region": "memory-bank 64x64",
+"fields": {}
+},
+"logic-display": {
+"class": "LogicDisplay",
+"region": "logic-display 96x96",
+"fields": {}
+},
+"large-logic-display": {
+"class": "LogicDisplay",
+"region": "large-logic-display 192x192",
+"fields": {}
+},
+"tile-logic-display": {
+"class": "TileableLogicDisplay",
+"region": "tile-logic-display 32x32",
+"fields": {}
+},
+"canvas": {
+"class": "CanvasBlock",
+"region": "canvas 64x64",
+"fields": {}
+},
+"large-canvas": {
+"class": "CanvasBlock",
+"region": "large-canvas 96x96",
+"fields": {}
+},
+"reinforced-message": {
+"class": "MessageBlock",
+"region": "reinforced-message 32x32",
+"fields": {}
+},
+"world-processor": {
+"class": "LogicBlock",
+"region": "world-processor 32x32",
+"fields": {}
+},
+"world-cell": {
+"class": "MemoryBlock",
+"region": "world-cell 32x32",
+"fields": {}
+},
+"world-message": {
+"class": "MessageBlock",
+"region": "world-message 32x32",
+"fields": {}
+},
+"world-switch": {
+"class": "SwitchBlock",
+"region": "world-switch 32x32",
+"fields": {}
+}
+}
+}

@@ -1,0 +1,436 @@
+{
+ "blocks": {
+  "duo": {
+   "duo": [
+    5.95,
+    10.31
+   ],
+   "duo-barrel": [
+    6.19,
+    10.31
+   ],
+   "base": 0.7
+  },
+  "scorch": {
+   "scorch": [
+    5.95,
+    11.17
+   ],
+   "base": 0.7
+  },
+  "hail": {
+   "hail": [
+    5.95,
+    11.0
+   ],
+   "base": 0.7
+  },
+  "arc": {
+   "arc": [
+    5.95,
+    11.0
+   ],
+   "base": 0.7
+  },
+  "scatter": {
+   "scatter": [
+    5.22,
+    11.2
+   ],
+   "scatter-mid": [
+    5.22,
+    10.08
+   ],
+   "base": 0.6
+  },
+  "wave": {
+   "wave": [
+    5.22,
+    11.2
+   ],
+   "base": 0.6
+  },
+  "lancer": {
+   "lancer": [
+    5.22,
+    11.2
+   ],
+   "base": 0.6
+  },
+  "parallax": {
+   "parallax": [
+    5.22,
+    11.2
+   ],
+   "base": 0.6
+  },
+  "swarmer": {
+   "swarmer": [
+    5.22,
+    11.28
+   ],
+   "base": 0.6
+  },
+  "salvo": {
+   "salvo-barrel": [
+    5.22,
+    11.13
+   ],
+   "salvo-side": [
+    5.22,
+    10.11
+   ],
+   "base": 0.6
+  },
+  "segment": {
+   "segment": [
+    5.22,
+    11.2
+   ],
+   "base": 0.6
+  },
+  "repair-point": {
+   "repair-point": [
+    7.63,
+    12.61
+   ],
+   "base": 0.72
+  },
+  "repair-turret": {
+   "repair-turret": [
+    5.22,
+    11.78
+   ],
+   "base": 0.6
+  },
+  "radar": {
+   "cap": 10.7,
+   "radar": [
+    8.08,
+    11.75
+   ],
+   "base": 0.8
+  },
+  "tsunami": {
+   "tsunami": [
+    6.78,
+    13.79
+   ],
+   "base": 0.6
+  },
+  "fuse": {
+   "fuse": [
+    6.78,
+    14.53
+   ],
+   "base": 0.6
+  },
+  "ripple": {
+   "ripple": [
+    6.78,
+    14.37
+   ],
+   "base": 0.6
+  },
+  "cyclone": {
+   "cyclone": [
+    6.78,
+    13.96
+   ],
+   "cyclone-barrel-1": [
+    7.32,
+    12.26
+   ],
+   "cyclone-barrel-2": [
+    7.32,
+    11.94
+   ],
+   "cyclone-barrel-3": [
+    7.32,
+    11.94
+   ],
+   "base": 0.6
+  },
+  "foreshadow": {
+   "foreshadow": [
+    6.84,
+    14.57
+   ],
+   "base": 0.6
+  },
+  "spectre": {
+   "spectre": [
+    6.84,
+    15.07
+   ],
+   "base": 0.6
+  },
+  "meltdown": {
+   "meltdown": [
+    6.84,
+    14.57
+   ],
+   "base": 0.6
+  },
+  "build-tower": {
+   "cap": 12.0,
+   "build-tower": [
+    8.55,
+    16.5
+   ],
+   "base": 0.75
+  },
+  "mass-driver": {
+   "mass-driver": [
+    11.18,
+    20.01
+   ],
+   "base": 0.75
+  },
+  "payload-mass-driver": {
+   "payload-mass-driver-arm": [
+    10.6,
+    12.9
+   ],
+   "payload-mass-driver-cap": [
+    10.6,
+    13.86
+   ]
+  },
+  "large-payload-mass-driver": {
+   "large-payload-mass-driver-arm": [
+    13.0,
+    16.2
+   ],
+   "large-payload-mass-driver-cap": [
+    13.0,
+    17.14
+   ]
+  },
+  "breach": {
+   "cap": 11.4,
+   "breach": [
+    7.0,
+    14.77
+   ],
+   "base": 0.66
+  },
+  "diffuse": {
+   "cap": 11.4,
+   "diffuse": [
+    7.0,
+    13.74
+   ],
+   "diffuse-front": [
+    10.16,
+    16.78
+   ],
+   "base": 0.66
+  },
+  "sublimate": {
+   "cap": 11.4,
+   "sublimate-back": [
+    6.86,
+    11.8
+   ],
+   "sublimate-front": [
+    6.86,
+    12.38
+   ],
+   "sublimate": [
+    7.46,
+    15.42
+   ],
+   "sublimate-nozzle": [
+    11.35,
+    17.54
+   ],
+   "base": 0.66
+  },
+  "titan": {
+   "cap": 11.4,
+   "titan-side": [
+    7.34,
+    12.16
+   ],
+   "titan": [
+    7.91,
+    14.71
+   ],
+   "titan-barrel": [
+    10.76,
+    16.97
+   ],
+   "base": 0.72
+  },
+  "disperse": {
+   "cap": 11.4,
+   "disperse-side": [
+    7.34,
+    12.38
+   ],
+   "disperse-mid": [
+    7.94,
+    14.09
+   ],
+   "disperse-blade": [
+    10.02,
+    16.09
+   ],
+   "base": 0.72
+  },
+  "afflict": {
+   "cap": 11.4,
+   "afflict-blade": [
+    7.49,
+    13.28
+   ],
+   "afflict": [
+    8.72,
+    15.84
+   ],
+   "base": 0.72
+  },
+  "lustre": {
+   "cap": 11.4,
+   "lustre-blade": [
+    7.34,
+    11.96
+   ],
+   "lustre-mid": [
+    9.25,
+    16.23
+   ],
+   "lustre-inner": [
+    12.52,
+    18.07
+   ],
+   "base": 0.72
+  },
+  "scathe": {
+   "cap": 11.4,
+   "scathe-side": [
+    7.34,
+    11.86
+   ],
+   "scathe-missile": [
+    13.58,
+    16.25
+   ],
+   "scathe-missile-phase": [
+    13.58,
+    16.25
+   ],
+   "scathe-missile-surge": [
+    13.58,
+    16.25
+   ],
+   "scathe-mid": [
+    8.64,
+    17.33
+   ],
+   "scathe-blade": [
+    14.1,
+    19.72
+   ],
+   "base": 0.72
+  },
+  "smite": {
+   "cap": 11.4,
+   "smite-blade-bar": [
+    11.27,
+    12.61
+   ],
+   "smite-spine": [
+    10.65,
+    12.12
+   ],
+   "smite-front": [
+    9.18,
+    15.02
+   ],
+   "smite-back": [
+    9.18,
+    16.76
+   ],
+   "smite-mid": [
+    12.61,
+    18.53
+   ],
+   "smite-blade": [
+    14.82,
+    20.18
+   ],
+   "base": 0.82
+  },
+  "malign": {
+   "cap": 11.4,
+   "malign-spine": [
+    11.11,
+    12.99
+   ],
+   "malign-mouth": [
+    9.0,
+    15.46
+   ],
+   "malign-end": [
+    9.0,
+    15.46
+   ],
+   "malign-front": [
+    15.57,
+    21.15
+   ],
+   "malign-back": [
+    8.53,
+    13.32
+   ],
+   "malign-mid": [
+    12.99,
+    18.1
+   ],
+   "base": 0.82
+  }
+ },
+ "drop": {
+  "wave": [
+   "wave-top"
+  ],
+  "tsunami": [
+   "tsunami-top"
+  ],
+  "sublimate": [
+   "sublimate-top"
+  ]
+ },
+ "parts": {
+  "wave": {
+   "glass": 1
+  },
+  "tsunami": {
+   "glass": 1
+  },
+  "sublimate": {
+   "glass": 1
+  },
+  "parallax": {
+   "rim": 0.42,
+   "tip": 0.4
+  },
+  "segment": {
+   "rim": 0.42,
+   "tip": 0.4
+  },
+  "mass-driver": {
+   "rim": 0.42,
+   "tip": 0.4
+  },
+  "titan": {
+   "tip": 0.35
+  },
+  "titan-side-r": {
+   "rim": 0.5,
+   "tip": 0.4
+  }
+ }
+}
