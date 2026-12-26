@@ -7,13 +7,14 @@ int matAt(vec2 p){ vec2 q = p + (vec2(noise(p * 0.9, 0.0), noise(p * 0.9 + 9.0, 
 //가장 가까운 두 점까지의 거리와 칸의 난수
 vec3 cells(vec2 p){
     vec2 c = floor(p), f = p - c; float a = 9.0, b = 9.0, id = 0.0;
-    for(int y = -1; y <= 1; y++) for(int x = -1; x <= 1; x++){ vec2 o = vec2(float(x), float(y)), k = c + o; float h = hash(k + 1.3); vec2 v = o + 0.15 + 0.7 * vec2(h, hash(k * 1.7 + 8.1)) - f; float d = dot(v, v); if(d < a){ b = a; a = d; id = h; }else b = min(b, d); }
+    //점은 칸의 0.15~0.85에만 있다. 그 네모가 이미 찾은 두 번째 거리보다 멀면 결과가 바뀌지 않으므로 난수를 구하지 않는다
+    for(int i = 0; i < 9; i++){ int j = (i + 4) % 9; vec2 o = vec2(float(j % 3 - 1), float(j / 3 - 1)), k = c + o, z = max(abs(o + 0.5 - f) - 0.35, 0.0); if(dot(z, z) >= b) continue; float h = hash(k + 1.3); vec2 v = o + 0.15 + 0.7 * vec2(h, hash(k * 1.7 + 8.1)) - f; float d = dot(v, v); if(d < a){ b = a; a = d; id = h; }else b = min(b, d); }
     return vec3(sqrt(a), sqrt(b), id);
 }
 //cells와 같고, 가장 가까운 두 점으로 가는 벡터(v)와 두 번째 칸의 난수(id2)도 돌려준다
 vec3 cellsd(vec2 p, out vec4 v, out float id2){
     vec2 c = floor(p), f = p - c; float a = 9.0, b = 9.0, id = 0.0; v = vec4(1.0); id2 = 0.0;
-    for(int y = -1; y <= 1; y++) for(int x = -1; x <= 1; x++){ vec2 o = vec2(float(x), float(y)), k = c + o; float h = hash(k + 1.3); vec2 w = o + 0.15 + 0.7 * vec2(h, hash(k * 1.7 + 8.1)) - f; float d = dot(w, w); if(d < a){ b = a; a = d; v = vec4(w, v.xy); id2 = id; id = h; }else if(d < b){ b = d; v.zw = w; id2 = h; } }
+    for(int i = 0; i < 9; i++){ int j = (i + 4) % 9; vec2 o = vec2(float(j % 3 - 1), float(j / 3 - 1)), k = c + o, z = max(abs(o + 0.5 - f) - 0.35, 0.0); if(dot(z, z) >= b) continue; float h = hash(k + 1.3); vec2 w = o + 0.15 + 0.7 * vec2(h, hash(k * 1.7 + 8.1)) - f; float d = dot(w, w); if(d < a){ b = a; a = d; v = vec4(w, v.xy); id2 = id; id = h; }else if(d < b){ b = d; v.zw = w; id2 = h; } }
     return vec3(max(sqrt(a), 0.001), max(sqrt(b), 0.001), id);
 }
 //무늬 한 겹(높이, 기울기 x, 기울기 y). s: 촘촘함, e: 기울기를 재는 간격
