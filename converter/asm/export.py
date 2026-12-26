@@ -38,6 +38,7 @@ LOGI={'bridge-conveyor':9.61,'bridge-conduit':8.89,'phase-conveyor':10.2,'phase-
 PARTS={'mechanical-drill-rotator':3.2,'mechanical-drill-top':4.8,'pneumatic-drill-rotator':3.2,'pneumatic-drill-top':4.8,'water-extractor-rotator':3.6,'water-extractor-top':6.2,'oil-extractor-rotator':5.4,'oil-extractor-top':6.2,'blast-drill-rotator':4.,'blast-drill-top':6.8,'cultivator-top':5.4,'turbine-condenser-rotator':5.6,'impact-drill-top':8.2,'eruption-drill-top':9.6,'large-cliff-crusher-rotator':5.2,'steam-generator-cap':8.8,'steam-generator-turbine':1.5,'vent-condenser-rotator':3.2,'thruster-top':3.8,'pulverizer-rotator':2.6,'pulverizer-top':9.74}      # 몸통 속이나 위에서 따로 움직이는 부품의 두께. 윗면 높이는 게임의 확정값(tops.txt)
 recipes.PEAK.update(LOGI); recipes.PEAK.update(PARTS); HEADS|=set(PARTS)
 KEEP={'shock-mine'}      # 이전 판의 모양을 그대로 쓰는 것(포탑 머리와 함께)
+RINGS={'phase-conveyor','phase-conduit'}      # 고리가 몸통과 따로 움직이는 건물: 고리는 이름@r로 따로 담는다
 import auto, layered, glob, importlib
 for _f in sorted(glob.glob(os.path.dirname(os.path.abspath(__file__))+'/hand_*.py')):      # 손으로 고친 조립법
     try: importlib.import_module(os.path.basename(_f)[:-3])
@@ -48,7 +49,7 @@ MORE={'vent-condenser-bottom':5.6}; recipes.PEAK.update(MORE); HANG={'vent-conde
 GLARE={'spore-press':'spore-press-top','slag-incinerator':'slag-incinerator-top'}      # 창 위에 따로 그려진 유리 반사 줄
 def names():
     """조립할 그림 전부. 문이 달린 건물은 문이 열린 모양도"""
-    L=[l for l in open(B+'/solid.txt').read().split() if '@' not in l]+[n for n in recipes.BOOK]; L+=list(auto.FRAMES)+list(LOGI)+list(PARTS)+list(MORE); L=sorted(set(n for n in L if n in kit.reg)-KEEP); return [x for n in L for x in((n,n+'@g') if n in GATES else (n,))]
+    L=[l for l in open(B+'/solid.txt').read().split() if '@' not in l]+[n for n in recipes.BOOK]; L+=list(auto.FRAMES)+list(LOGI)+list(PARTS)+list(MORE); L=sorted(set(n for n in L if n in kit.reg)-KEEP); return [x for n in L for x in((n,n+'@g') if n in GATES else (n,n+'@r') if n in RINGS else (n,))]
 def assemble(r):
     n=r.name
     if n in recipes.BOOK: recipes.BOOK[n](r)
@@ -64,7 +65,7 @@ def well(r,p,m,z):
     if w is None or not ring.any() or np.percentile(z[ring],35)>w-1.2: return m,None
     q=ndi.binary_propagation(ndi.binary_erosion(P,iterations=u)&(z<w-.3),mask=(z<w-.3)&ndi.binary_dilation(P,iterations=5*u)); return m&~q,w/TALL
 def one(n,verbose=True):
-    t=time.time(); full=n; gate=n.endswith('@g'); n=n[:-2] if gate else n; r=recipes.Rig(n,gate); assemble(r); W,H=r.k.W,r.k.H; s=scale(W); o=D.dress(r.P,(H*s,W*s),verbose=verbose); uv=D.cell(o.six,o.sn,H*s); t1,t2=D.textures(o)
+    t=time.time(); full=n; gate=n.endswith('@g'); ring=n.endswith('@r'); n=n[:-2] if gate or ring else n; r=recipes.Rig(n,gate,'ring' if ring else None); assemble(r); W,H=r.k.W,r.k.H; s=scale(W); o=D.dress(r.P,(H*s,W*s),verbose=verbose); uv=D.cell(o.six,o.sn,H*s); t1,t2=D.textures(o)
     ex=lambda P:np.stack([P[...,0]*4+W/2,H/2-P[...,1]*4,P[...,2]/TALL],-1); nm=lambda N:(lambda q:q/np.maximum(np.linalg.norm(q,axis=-1,keepdims=True),1e-9))(N*[1,1,TALL])
     tri=np.concatenate([ex(o.P),o.uv/s,np.repeat(o.sw[:,None,None]/255.,3,1),nm(o.N)],-1)
     z=heightmap(o.P,W,H); m=z>.05

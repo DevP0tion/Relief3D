@@ -90,7 +90,8 @@ def bevel(m,b,sharp=32.,cave=.5,narrow=.8):
                 if j is not None and f(j)!=f(i): par[f(i)]=f(j); break
     root=np.array([f(i) for i in range(n)]); ids,g=np.unique(root,return_inverse=True); G=len(ids); N=np.zeros((G,3)); np.add.at(N,g,nt); N/=np.maximum(np.linalg.norm(N,axis=1,keepdims=True),1e-12); gl=g.tolist(); Tl=T.tolist()
     # 면마다 둘레 고리
-    nxt={}; cosS=math.cos(math.radians(sharp)); et={}; GA=np.zeros(G); np.add.at(GA,g,ar/2); GL=np.full(G,1e-9); el=np.max([np.linalg.norm(V[T[:,(k+1)%3]]-V[T[:,k]],axis=1) for k in range(3)],0); np.maximum.at(GL,g,el); GW=GA/GL
+    sharp,narrow=(sharp,narrow) if b>0 else (46.,1.2); nxt={}; cosS=math.cos(math.radians(sharp)); et={}; sf={};       # sf: 두 면이 부드럽게 이어진 변(깎는 폭이 0인 것과는 다르다). 깎지 않는 작은 부품은 팔각 기둥까지 둥근 것으로 본다
+    GA=np.zeros(G); np.add.at(GA,g,ar/2); GL=np.full(G,1e-9); el=np.max([np.linalg.norm(V[T[:,(k+1)%3]]-V[T[:,k]],axis=1) for k in range(3)],0); np.maximum.at(GL,g,el); GW=GA/GL
     def step(u,v,i):
         """면 g 안에서 변(u,v) 다음의 둘레 변"""
         a,b_=u,v
@@ -100,7 +101,7 @@ def bevel(m,b,sharp=32.,cave=.5,narrow=.8):
             i=j
     B=[(e,i) for e,i in H.items() if H.get((e[1],e[0])) is not None and gl[H[(e[1],e[0])]]!=gl[i]]
     for (u,v),i in B:
-        j=H[(v,u)]; a,c=N[gl[i]],N[gl[j]]; ang=a@c; w=[q for q in Tl[j] if q not in(u,v)]; cv=(V[w[0]]-V[u])@a if w else 0; et[(u,v)]=0. if ang>cosS and (min(GW[gl[i]],GW[gl[j]])<narrow or ang>.9995) else (b if cv<1e-6 else b*cave)
+        j=H[(v,u)]; a,c=N[gl[i]],N[gl[j]]; ang=a@c; w=[q for q in Tl[j] if q not in(u,v)]; cv=(V[w[0]]-V[u])@a if w else 0; sf[(u,v)]=ang>cosS and (min(GW[gl[i]],GW[gl[j]])<narrow or ang>.9995); et[(u,v)]=0. if sf[(u,v)] else (b if cv<1e-6 else b*cave)
         nxt[(u,v)]=step(u,v,i)[0]
     loops=[[] for _ in range(G)]; seen=set()
     for (u,v),i in B:
@@ -152,7 +153,7 @@ def bevel(m,b,sharp=32.,cave=.5,narrow=.8):
         fan.append(ring)
     fc={e:gl[i] for e,i in B}
     for ring in fan:
-        k=len(ring); sm=[et[x]==0. for x in ring]       # ring[i]의 변이 부드러우면 ring[i]와 ring[i+1]의 면이 이어진다
+        k=len(ring); sm=[sf[x] for x in ring]       # ring[i]의 변이 부드러우면 ring[i]와 ring[i+1]의 면이 이어진다
         for i in range(k):
             s=N[fc[ring[i]]]*ang[ring[i]]; j=i; c=0
             while sm[j] and c<k-1: j=(j+1)%k; c+=1; s=s+N[fc[ring[j]]]*ang[ring[j]]

@@ -52,6 +52,7 @@ public class Reliefs{
                 if(points == 0){ decals.put(name, a); continue; }
                 Relief r = new Relief(name, w, h, gw, gh, g, d); r.solid = solid; r.asm = asm; r.dense = sc; r.hang = hang; r.region = a; r.normal = new TextureRegion(pages.get(page * 2 + 1), tx, ty, w * sc, h * sc);
                 if(head){ r.head = true; r.peak = Math.max(hi, 0f) / 256f; }
+                if(name.endsWith("@r")) r.peak = hi / 256f;
                 if(name.endsWith("#far") || name.endsWith("#crown")){ fars.add(r); continue; }
                 r.loop = LOOP.matcher(name).matches(); r.whole = WHOLE.matcher(name).matches();
                 if(name.endsWith("#glass")){ r.edge = lo / 256f; panes.add(r); }else{ if(name.contains("-wall") && (name.matches(".*-wall(\\d+|-large)")) && !name.matches("(copper|titanium|thorium|plastanium|phase|surge|scrap|tungsten|carbide|reinforced|beryllium|shielded).*")) r.rock = name.contains("ice") ? 3 : name.startsWith("snow") ? 2 : name.startsWith("salt") ? 5 : name.startsWith("spore") || name.startsWith("arkyic") ? 4 : name.startsWith("sand") || name.startsWith("dune") || name.startsWith("dirt") || name.startsWith("regolith") ? 1 : name.startsWith("metal") ? -1 : 0; else if(name.startsWith("shrubs")) r.rock = 6; else if(name.contains("boulder")) r.rock = name.contains("ice") ? 3 : name.startsWith("snow") ? 2 : name.startsWith("arkyic") ? 4 : name.startsWith("sand") ? 1 : 0; if(r.whole) r.rock = name.contains("pine") ? 7 : -1; /* 바늘잎은 결을 얹고, 나머지는 무늬 그림을 그대로 쓴다 */ byName.put(name, r); }
@@ -67,6 +68,7 @@ public class Reliefs{
         for(Relief r : panes){ Relief f = byName.get(r.name.substring(0, r.name.length() - 6)); if(f != null) f.glass = r; }
         cap(); //먼 거리용 단순 메시. 꼭지를 자른 받침은 단순 메시도 같은 높이에서 자른다
         for(var e : few){ Relief r = byName.get(e.key); if(r == null) continue; if(r.fine()) r.steps(e.value); for(Relief q : capped.values()) if(q.name.equals(r.name)) q.steps(e.value.lid(q.cutAt)); }
+        for(String k : byName.keys().toSeq()) if(k.endsWith("@r")){ Relief g = byName.remove(k), f = byName.get(k.substring(0, k.length() - 2)); if(f != null) f.ring = g; } //따로 오르내리는 고리
     }
 
     /** 머리가 덮는 받침: tops.txt의 "블록 @받침그림 높이" 줄마다 꼭지를 자른 받침을 만들어 둔다. "블록 %받침그림 비율" 줄은 받침의 높이에 곱하는 값이다. */

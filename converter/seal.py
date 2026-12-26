@@ -31,8 +31,9 @@ def lods(p):
         n=word(); c,=rd('i'); a=arr('>i2',c*5).reshape(5,c).astype(np.int64); nn=arr('i1',c*3).reshape(3,c).astype(np.int64); ao=arr('u1',c).astype(np.int64); L=[arr('>u2',rd('i')[0]).astype(np.int64) for _ in range(3)]
         out[n]=(np.column_stack([a[0],a[1],a[2],ao,a[3],a[4],nn.T]),L)
     return out
-def index(s):
-    """삼각형 낱장(정점 셋씩)을 정점과 번호로. 감긴 방향은 법선에 맞춘다"""
+def index(s,asm=False):
+    """삼각형 낱장(정점 셋씩)을 정점과 번호로. 감긴 방향은 법선에 맞춘다. 조립한 모델은 이미 맞으므로 그대로 둔다(깎은 모서리의 정점 방향은 면과 크게 다를 수 있다)"""
+    if asm: return tidy(*np.unique(s,axis=0,return_inverse=True))
     P=np.stack([s[:,0]/16,-s[:,1]/16,s[:,2]/256*4],1).reshape(-1,3,3); back=(np.cross(P[:,1]-P[:,0],P[:,2]-P[:,0])*s[::3,6:9]).sum(1)<0; o=np.arange(len(s)).reshape(-1,3); o[back]=o[back][:,[0,2,1]]; s=s[o.reshape(-1)]
     return tidy(*np.unique(s,axis=0,return_inverse=True))
 def tidy(v,i):
@@ -52,7 +53,7 @@ def unpress(b,n,m):
 def one(t):
     n,size,g,at,s,lod=t; out=[]
     if len(s):
-        v,i=index(s); z=press(v,[i]); a,b=unpress(z,len(v),len(i)); assert (a==v).all() and (b==i).all(); out.append((len(v),[len(i)],z,int(s[:,2].min()),int(s[:,2].max())))
+        v,i=index(s,bool(at and at[3]&128)); z=press(v,[i]); a,b=unpress(z,len(v),len(i)); assert (a==v).all() and (b==i).all(); out.append((len(v),[len(i)],z,int(s[:,2].min()),int(s[:,2].max())))
     else: out.append((0,[0],b'',0,0))
     if lod:
         v,L=lod; m=[len(x) for x in L]; v,i=tidy(v,np.concatenate(L)); z=press(v,[i]); a,b=unpress(z,len(v),len(i)); assert (a==v).all() and (b==i).all(); out.append((len(v),m,z))

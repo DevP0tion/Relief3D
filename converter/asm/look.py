@@ -10,11 +10,11 @@ in vec3 N;in vec2 U;in vec2 C;in vec3 W;in vec4 S;uniform sampler2D t1;uniform s
 #define texture2D texture
 SURF
 void main(){ vec3 g=S.xyz*.5+.5; float s=0.; for(int i=-1;i<=1;i++)for(int j=-1;j<=1;j++)s+=step(g.z-.0008,texture(sh,g.xy+vec2(i,j)*.00035).r); s/=9.;
- vec4 a=texture(t1,C),b=texture(t2,U); vec3 n=normalize(N); float ao=b.a; a.rgb*=.82+.18*clamp(ao*1.6,0.,1.); a.a*=clamp((ao-.05)/.35,.15,1.);
+ vec4 a=texture(t1,C),b=texture(t2,U); vec3 n=normalize(N); float ao=b.a; float ne=smoothstep(.955,.985,a.a); vec3 nc=a.rgb; a.rgb*=.82+.18*clamp(ao*1.6,0.,1.); a.a*=clamp((ao-.05)/.35,.15,1.);
  if(flat_>.5){ a=vec4(.33,.33,.35,0); b=vec4(.5,.5,.9,1); n=vec3(0,0,1); ao=1.; }
  float d=dot(n,sun); s*=smoothstep(-.02,.16,d); if(flat_>1.5) { o=vec4(.93,.93,.94,1); return; }
  if(dbg>.5&&flat_<.5){ o=vec4(dbg<1.5?vec3(ao):dbg<2.5?n*.5+.5:dbg<3.5?vec3(s):a.rgb,1); return; }
- o=vec4(surface(a.rgb,n,normalize(eye-W),sun,b.z,a.a,ao,s,W),1); }"""
+ vec3 lc=surface(a.rgb,n,normalize(eye-W),sun,b.z,mix(a.a,0.,ne),ao,s,W); if(flat_<.5&&ne>0.){ float f=clamp(dot(n,normalize(eye-W)),0.,1.),f2=f*f; lc=mix(lc,mix(mix(nc*nc*.95,nc*1.06,smoothstep(.05,.75,f)),vec3(1.),.18*f2*f2),ne*.86); } /* 네온관: 켜진 모습 */ o=vec4(lc,1); }"""
 class V:
     def __init__(s,w,h,ground=True,back=(.10,.10,.12)):
         s.c=moderngl.create_standalone_context(backend='egl'); s.w,s.h=w,h; s.dbg=0; s.back=back; s.ground=ground

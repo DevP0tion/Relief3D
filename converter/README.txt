@@ -17,7 +17,7 @@ dump 폴더: regions.tsv, blocks.tsv, page0.png ~ page3.png
  3. boulders.py          바위(boulders.json) -> cachew/
  4. props.py             나무, 덤불, 결정, 궤도, 이어 붙이는 화면 -> cachep/
  5. solid_all.py         건물의 이전 방식 몸통 -> cache/     공장 뼈대의 높이를 6번이 여기서 읽으므로 끝나면 cache를 cache_old로 복사해 둡니다
- 6. asm/batch.py         건물 298개를 부품 조립 방식으로 다시 만들어 cache/와 cachel/을 바꾸고 확인용 그림을 preview/img에 쓴다     (일부만: asm/batch.py 이름정규식)
+ 6. asm/batch.py         건물 그림 300개를 부품 조립 방식으로 다시 만들어 cache/와 cachel/을 바꾸고 확인용 그림을 preview/img에 쓴다     (일부만: asm/batch.py 이름정규식)
  7. heads.py bake        포탑 머리 -> cache/, head.txt, assets/tops.txt의 "# heads" 아래 줄
  8. asm/export.py        이름표(asm.txt 등)와 창 높이(assets/window.txt)를 쓴다     인자 없이 실행
  9. pack.py              모두 묶는다 -> fineout/
@@ -33,7 +33,8 @@ kit.py        원본 그림을 색마다 떼어 낸다. 떨어져 있는 조각�
 outline.py    조각의 계단진 픽셀 윤곽을 곧은 변으로 바꾼다
 forge.py      입체 연산(기둥, 비탈, 합치고 빼기)과 모서리 깎기
 auto.py       조립법이 따로 없는 건물: 그려진 명암으로 비탈과 평면을 나누고 부품을 만들어 조립한다
-recipes.py, layered.py, hand_0~2.py, hand_9.py     건물마다 손으로 적은 조립법. 뒤의 것이 앞의 것을 대신한다
+recipes.py, layered.py, hand_0~3.py, hand_9.py     건물마다 손으로 적은 조립법. 뒤의 것이 앞의 것을 대신한다
+              이름 뒤의 @g는 화물이 드나드는 문이 열린 모양, @r은 몸통과 따로 움직이는 고리(hand_3.py). 금속 정도가 1인 재료는 네온관이다
 side.py       옆면의 벽 네 가지와 부속 모음         plans.py     건물마다 어떤 벽과 부속을 쓰는지
 dress.py      안 보이는 면을 버리고, 구석 그늘과 덧그림이 닿는 자리를 굽는다
 export.py     게임 자료와 먼 거리 메시로 내보낸다     look.py      게임과 같은 계산식으로 그리는 미리보기

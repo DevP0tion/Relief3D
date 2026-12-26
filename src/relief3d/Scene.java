@@ -86,7 +86,7 @@ public class Scene{
     public final See see; //가려진 곳 보기
     public Camera flatCam(){ look(area); return flat; }
     public final Sprites sprites; //스프라이트 보기
-    public final Puffs puffs; public final Waves waves; public final Shields shields; public final Beams beams; public final Cones cones; //연기와 불을 부피로, 고리 모양 효과와 보호막과 채광 광선을 입체로
+    public final Puffs puffs; public final Waves waves; public final Shields shields; public final Beams beams; public final Cones cones; public final Spans spans; //연기와 불을 부피로, 고리 모양 효과와 보호막과 채광 광선을 입체로
     Shader glassS; final Fluids fluids; float fluidTop; final IntFloatMap paneZ = new IntFloatMap();
     Shader mesh, groundS, sheetS, fine, glowS; final Shader depth, blur, smooth; final Twins twins = Twins.now = new Twins();
     final FrameBuffer glow = new FrameBuffer(2, 2), glow2 = new FrameBuffer(2, 2), glow3 = new FrameBuffer(2, 2);
@@ -113,7 +113,7 @@ public class Scene{
         blur = Gpu.shader(s.child("quad.vert").readString(), s.child("blur.frag").readString()); smooth = Gpu.shader(s.child("quad.vert").readString(), s.child("smooth.frag").readString());
         IntBuffer ib = Buffers.newIntBuffer(1); Core.gl30.glGenVertexArrays(1, ib); vao = ib.get(0); streamId = Gl.genBuffer();
         ground.setVertices(new float[]{0, 0, 0, 1, 0, 0, 1, 1, 0, 1, 1, 0, 0, 1, 0, 0, 0, 0});
-        puffs = new Puffs(this, cam, s.child("puff.vert").readString(), common + s.child("puff.frag").readString(), s.child("quad.vert").readString(), s.child("puffmix.frag").readString()); waves = new Waves(this, cam, s.child("wave.vert").readString(), common + s.child("wave.frag").readString()); shields = new Shields(this, cam, s.child("shield.vert").readString(), common + s.child("shield.frag").readString()); beams = new Beams(this, cam, s.child("beam.vert").readString(), common + s.child("beam.frag").readString(), new Sparks(this, cam, s.child("spark.vert").readString(), s.child("spark.frag").readString())); cones = new Cones(this, cam, s.child("cone.vert").readString(), common + s.child("cone.frag").readString());
+        puffs = new Puffs(this, cam, s.child("puff.vert").readString(), common + s.child("puff.frag").readString(), s.child("quad.vert").readString(), s.child("puffmix.frag").readString()); waves = new Waves(this, cam, s.child("wave.vert").readString(), common + s.child("wave.frag").readString()); shields = new Shields(this, cam, s.child("shield.vert").readString(), common + s.child("shield.frag").readString()); beams = new Beams(this, cam, s.child("beam.vert").readString(), common + s.child("beam.frag").readString(), new Sparks(this, cam, s.child("spark.vert").readString(), s.child("spark.frag").readString())); cones = new Cones(this, cam, s.child("cone.vert").readString(), common + s.child("cone.frag").readString()); spans = new Spans(this, cam, s.child("span.vert").readString(), common + s.child("span.frag").readString());
         see = new See(this, cam); see.load(s.child("mesh.vert").readString(), s.child("quad.vert").readString(), s); sprites = new Sprites(this, cam, s);
     }
 
@@ -232,6 +232,8 @@ public class Scene{
 
     Placed placed(){ if(placedUsed >= placedPool.size) placedPool.add(new Placed()); return placedPool.items[placedUsed++]; }
 
+    /** 혼합색 자리에 빛나는 정도만 담는다(알파가 0이라 색은 섞이지 않는다) */
+    static float glow(float g){ int k = (int)(Mathf.clamp(g) * 255f); return Float.intBitsToFloat(k | k << 8 | k << 16); }
     static float alpha(float packed){ return ((Float.floatToRawIntBits(packed) >>> 24) & 0xfe) / 254f; }
     static float fade(float packed, float m){ int i = Float.floatToRawIntBits(packed); return Float.intBitsToFloat(i & 0xffffff | ((int)((i >>> 24) * m) & 0xfe) << 24); }
     static float al(Cmd c){ return alpha(c.color); }
@@ -285,6 +287,7 @@ public class Scene{
         boolean legs = owner instanceof Legsc; Relief hull = null; int hullLast = -1; boolean placed = false; Placed yard = null; Cmd yardCmd = null; //yard: 문이 달린 화물 건물의 몸통
         Unit digger = kind == unit && owner instanceof Unit u && u.mineTile != null ? u : null; var borer = kind == build && owner instanceof mindustry.world.blocks.production.BeamDrill.BeamDrillBuild b ? b : null; //광석을 캐는 유닛과 채광기
         boolean wired = kind == build && id >= 0 && (block instanceof mindustry.world.blocks.power.PowerNode || block instanceof mindustry.world.blocks.power.BeamNode); Object mender = kind == build && owner instanceof mindustry.world.blocks.units.RepairTurret.RepairPointBuild || kind == unit && owner instanceof Unit m && nurse(m.type) ? owner : null; //전력선을 잇는 건물, 수리기와 수리하는 유닛
+        var bridge = kind == build && id >= 0 && !sprites.on && owner instanceof mindustry.world.blocks.distribution.ItemBridge.ItemBridgeBuild q && Spans.mine(block) ? q : null; if(bridge != null) spans.station(bridge); //빛의 다리를 놓는 받침
         Coat film = coats.isEmpty() ? null : kind == build && id >= 0 && owner instanceof Building q ? coats.get(q.pos()) : kind == unit && owner instanceof Unit q ? coats.get(-1 - q.id) : null; //이 모델을 덮는 색
         TextureRegion icon = kind == effect && owner instanceof EffectState s && s.data != null ? portrait(s) : null; Coat done = icon == null || coats.isEmpty() ? null : coats.get(target((EffectState)owner));
         boolean turning = block instanceof mindustry.world.blocks.defense.turrets.Turret; //포탑 머리는 받침 위에 얹힌 두께만 보인다
@@ -300,6 +303,7 @@ public class Scene{
             Cmd c = cs.items[n]; float al = alpha(c.color);
             if(Math.abs(c.layer - Layer.buildBeam) < 0.6f){ int used = cones.take(owner, cs, n, kind == unit ? alt : flyZ); if(used > 0) n += used - 1; else beam(c, cx, cy, alt); continue; }
             if(al <= 0.004f) continue;
+            if(bridge != null && Math.abs(c.layer - Layer.power) < 0.05f && spans.take(bridge, c) || kind == overlay && !sprites.on && spans.plan(c)) continue;
             if(icon != null && shows(c, icon)){ if(done != null && done.used) continue; laid = true; sheet(kind, c, Math.max(alt, surface(c.x, c.y)) + 0.2f, topZ, cx, cy); laid = false; continue; } //위에서 본 그림은 세우지 않고, 덮을 모델이 없으면 그 높이에 눕힌다
             if(digger != null && Math.abs(c.layer - Layer.flyingUnit - 0.1f) < 0.05f){ int used = beams.mine(digger, cs, n, alt); if(used > 0){ n += used - 1; continue; } }
             if(borer != null && Math.abs(c.layer - Layer.power + 1f) < 0.05f){ int used = beams.bore(borer, cs, n, Math.max(topZ, 2f) * 0.6f); if(used > 0){ n += used - 1; continue; } }
@@ -390,7 +394,9 @@ public class Scene{
                 boolean open = r.side != null && !lod && kind == build && al >= 0.97f && yard == null;
                 int level = r.side != null && !lod ? 0 : level(r, away - Math.abs(c.w) * 0.6f, lod); boolean small = level == 4 || !r.baked; //메시는 아래만 뚫린 뚜껑 모양이라, 눈이 밑동보다 높고 안에 들어가 있지 않으면 뒤를 보는 면은 보일 수 없다
                 int face = small || !r.fine() || al < 0.97f || sx != 0f || sy != 0f || cam.eye.z < (foot < 1e5f ? foot : z0) + 0.2f || cam.eye.z < 40f && Mathf.dst(cam.eye.x, cam.eye.y, c.x, c.y) < Math.abs(c.w) + Math.abs(c.h) ? 0 : m00 * m11 - m01 * m10 > 0f ? 1 : 2;
-                if(!open){ FloatSeq gd = group(r, level, al < 0.97f, face).data; push(gd, c.x, c.y, z0, z, m00, m01, m10, m11, sx, sy, c.color, c.mix, foot); if(kind == unit && alt > 2f) gd.items[gd.size - 1] = airVeil; if(film != null && !e.item) coat(film, r, level, c.x, c.y, z0, z, m00, m01, m10, m11, sx, sy, foot, kind == unit && alt > 2f); }
+                float mix = r.ring == null || alpha(c.mix) > 0f ? c.mix : glow(bridge == null ? 0f : spans.lit(bridge)); //스스로 빛나는 재료가 켜진 정도
+                if(!open){ FloatSeq gd = group(r, level, al < 0.97f, face).data; push(gd, c.x, c.y, z0, z, m00, m01, m10, m11, sx, sy, c.color, mix, foot); if(kind == unit && alt > 2f) gd.items[gd.size - 1] = airVeil; if(film != null && !e.item) coat(film, r, level, c.x, c.y, z0, z, m00, m01, m10, m11, sx, sy, foot, kind == unit && alt > 2f); }
+                if(r.ring != null && level < 4){ float zr = z0 + (bridge == null ? 0f : spans.up(bridge) * z / tall); push(group(r.ring, level, al < 0.97f, face).data, c.x, c.y, zr, z, m00, m01, m10, m11, sx, sy, c.color, mix, 1e6f); if(film != null) coat(film, r.ring, level, c.x, c.y, zr, z, m00, m01, m10, m11, sx, sy, 1e6f, false); topZ = Math.max(topZ, z0 + (r.ring.peak + Spans.lift / tall) * z); }
                 if(r.glass != null && kind == build && !lod && al > 0.97f){
                     Group g = groupOf.get(r.glass, () -> new Group[30])[0]; if(g == null){ g = new Group(); g.r = r.glass; g.tex = r.glass.region; groupOf.get(r.glass)[0] = g; } g.home = 3; if(g.data.isEmpty()) panes.add(g); touch(g);
                     see.note(g, 3); push(g.data, c.x, c.y, z0, z, m00, m01, m10, m11, 0f, 0f, c.color, c.mix, 1e6f); float pz = z0 + r.glass.edge * z; pane = Float.isNaN(pane) ? pz : Math.min(pane, pz);
@@ -668,7 +674,7 @@ public class Scene{
     void gather(){
         airVeil = state.rules.lighting && renderer.drawLight || state.rules.fog ? 1f : 0f;
         for(Group g : opaque) g.data.clear(); for(Group g : clear) g.data.clear(); for(Group g : drapes) g.data.clear();
-        for(Group g : panes) g.data.clear(); panes.clear(); fluids.clear(); puffs.clear(); waves.clear(); shields.clear(); beams.clear(); cones.clear(); see.clear();
+        for(Group g : panes) g.data.clear(); panes.clear(); fluids.clear(); puffs.clear(); waves.clear(); shields.clear(); beams.clear(); cones.clear(); spans.clear(); see.clear();
         opaque.clear(); clear.clear(); drapes.clear(); sheets.clear(); sheetUsed = 0; rings.clear(); pools.gather(cam, tx0, ty0, tx1, ty1, lodDist, fog, split ? near : null); land.gather(cam, tx0, ty0, tx1, ty1, fineLand ? Core.settings.getInt("r3d-grass", 30) * 8f : -1f); if(cliffy) cliffs.gather(cam, tx0, ty0, tx1, ty1, fog);
         Team pteam = player.team(); boolean lights = renderer.lights.enabled();
         //지형 벽(청크 캐시)
@@ -752,7 +758,7 @@ public class Scene{
     private void keep(Chunk c, Team pteam, boolean lights){
         Kept k = c.kept; keeping = true; stamp++; touched.clear(); int from = sheets.size, old = k.lively.size, rays = beams.size(); fluids.note(); k.at = now; beams.saving = true;
         for(int i = 0; i < c.lots.size; i++){
-            int p = c.lots.items[i]; if(k.lively.contains(p)) continue; int a = puffs.size(), b = waves.size(), d = shields.size(), f = beams.live + cones.size(); one(world.tiles.geti(p), false, pteam, lights); if(puffs.size() != a || waves.size() != b || shields.size() != d || beams.live + cones.size() != f) k.lively.add(p);
+            int p = c.lots.items[i]; if(k.lively.contains(p)) continue; int a = puffs.size(), b = waves.size(), d = shields.size(), f = beams.live + cones.size() + spans.live; one(world.tiles.geti(p), false, pteam, lights); if(puffs.size() != a || waves.size() != b || shields.size() != d || beams.live + cones.size() + spans.live != f) k.lively.add(p);
         }
         keeping = beams.saving = false; k.group.clear(); k.size.clear(); k.data.clear(); k.spare.addAll(k.sheet); k.sheet.clear(); k.fluid.clear(); k.ready = k.lively.size == old;
         if(k.ready) for(int i = 0; i < touched.size; i++){ Group g = touched.items[i]; int n = g.data.size - g.mark; if(n <= 0) continue; k.group.add(g); k.size.add(n); k.data.addAll(g.data.items, g.mark, n); }
@@ -975,7 +981,7 @@ lap("수면");         if(!fluids.isEmpty()){ Gl.depthMask(true); Blending.norma
         see.draw(w * ss, h * ss);
 lap("유체·반투명");         //평면 그림
         if(sprites.on){ sprites.draw(w * ss, h * ss); lap("스프라이트 보기"); }
-        if(sprites.on || puffs.isEmpty() && waves.isEmpty() && shields.isEmpty() && beams.isEmpty() && cones.isEmpty()) flushSheets(false, 0); else{ flushSheets(false, 1); lap("평면 그림"); if(puffs.isEmpty()){ back2.depth(); if(ms) canvas.bind(); else scene.bind(); back2.bind(6, 7); } puffs.paint(w * ss, h * ss); waves.draw(w * ss, h * ss, false); beams.draw(w * ss, h * ss, false); cones.draw(w * ss, h * ss, false); shields.draw(w * ss, h * ss, false); lap("연기·불꽃"); flushSheets(false, 2); } if(sprites.on) statSheets += sprites.count; lap("평면 그림");
+        if(sprites.on || puffs.isEmpty() && waves.isEmpty() && shields.isEmpty() && beams.isEmpty() && cones.isEmpty() && spans.isEmpty()) flushSheets(false, 0); else{ flushSheets(false, 1); lap("평면 그림"); if(puffs.isEmpty()){ back2.depth(); if(ms) canvas.bind(); else scene.bind(); back2.bind(6, 7); } puffs.paint(w * ss, h * ss); waves.draw(w * ss, h * ss, false); spans.draw(w * ss, h * ss, false); beams.draw(w * ss, h * ss, false); cones.draw(w * ss, h * ss, false); shields.draw(w * ss, h * ss, false); lap("연기·불꽃"); flushSheets(false, 2); } if(sprites.on) statSheets += sprites.count; lap("평면 그림");
         if(!panes.isEmpty()){ behind(); Blending.normal.apply(); Gl.enable(Gl.blend); Gl.enable(Gl.depthTest); Gl.depthMask(false); glassS.bind(); common(glassS); looking(glassS); glassS.setUniformf("u_glow", 0f); glassS.setUniformf("u_time", (Time.time / 60f) % 4096f); glassS.setUniformi("u_tex", 0); glassS.setUniformi("u_ground", 5); glassS.setUniformf("u_toSun", toSun.x, toSun.y, toSun.z); glassS.setUniformf("u_mode", 0f); draw(glassS, panes, 0); }
 lap("유리");         Gl.depthMask(true); Gl.disable(Gl.depthTest); Gl.enable(Gl.blend); Blending.normal.apply();
         if(ms) canvas.resolve(scene); scene.end(); Meter.copied();
@@ -1023,7 +1029,7 @@ lap("합치기");         msTotal = (Time.nanos() - t0) / 1e6f;
     boolean hazeNew;
     /** 이번 장면에 번지게 할 것이 있는지. 있으면 번짐 화면의 크기를 맞춘다. */
     boolean hazy(int w, int h){
-        boolean any = false; for(Group g : drapes) if(g.glow > 0f && !g.data.isEmpty()) any = true; for(Sheet s : sheets) if(s.glow > 0f) any = true; if(!fluids.isEmpty() || !panes.isEmpty() || pools.glowing || puffs.glowing() || !waves.isEmpty() || !shields.isEmpty() || !beams.isEmpty() || !cones.isEmpty()) any = true;
+        boolean any = false; for(Group g : drapes) if(g.glow > 0f && !g.data.isEmpty()) any = true; for(Sheet s : sheets) if(s.glow > 0f) any = true; if(!fluids.isEmpty() || !panes.isEmpty() || pools.glowing || puffs.glowing() || !waves.isEmpty() || !shields.isEmpty() || !beams.isEmpty() || !cones.isEmpty() || !spans.isEmpty()) any = true;
         if(!any) return false;
         int gw = Math.max(w / 2, 2), gh = Math.max(h / 2, 2);
         if(glow.getWidth() != gw || glow.getHeight() != gh){ glow.resize(gw, gh); glow2.resize(gw / 2, gh / 2); glow3.resize(gw / 2, gh / 2); for(FrameBuffer f : new FrameBuffer[]{glow, glow2, glow3}) f.getTexture().setFilter(Texture.TextureFilter.linear); hazeNew = true; }else hazeNew = false;
@@ -1041,7 +1047,7 @@ lap("합치기");         msTotal = (Time.nanos() - t0) / 1e6f;
         if(!panes.isEmpty()){ //유리에 맺힌 빛의 번짐
             Blending.additive.apply(); glassS.bind(); common(glassS); looking(glassS); glassS.setUniformi("u_tex", 0); glassS.setUniformi("u_ground", 5); glassS.setUniformf("u_toSun", toSun.x, toSun.y, toSun.z); glassS.setUniformf("u_mode", 0f); glassS.setUniformf("u_glow", 1f); draw(glassS, panes, 0);
         }
-        flushSheets(true, 0); puffs.draw(w / 2, h / 2, true); waves.draw(w / 2, h / 2, true); beams.draw(w / 2, h / 2, true); cones.draw(w / 2, h / 2, true); shields.draw(w / 2, h / 2, true); Gl.enable(Gl.depthTest);
+        flushSheets(true, 0); puffs.draw(w / 2, h / 2, true); waves.draw(w / 2, h / 2, true); spans.draw(w / 2, h / 2, true); beams.draw(w / 2, h / 2, true); cones.draw(w / 2, h / 2, true); shields.draw(w / 2, h / 2, true); Gl.enable(Gl.depthTest);
         Gl.disable(Gl.polygonOffsetFill); Gl.depthMask(true); Gl.disable(Gl.depthTest); Gl.disable(Gl.blend); glow.end();
         Gl.activeTexture(Gl.texture0);
         for(int i = 0; i < 6; i++){
@@ -1072,7 +1078,7 @@ lap("합치기");         msTotal = (Time.nanos() - t0) / 1e6f;
         Gpu.clear(stream); int o = 0;
         for(Seq<Group> l : new Seq[]{opaque, drapes, clear, panes}) for(Group g : l){ g.offset = o; if(l == opaque) lit(g, 1f + pad); else stream.put(g.data.items, 0, g.data.size); o += g.data.size; g.r.upload(); }
         for(Seq<Group> l : see.lists) for(Group g : l){ g.offset = o; g.lit = g.data.size / inst; stream.put(g.data.items, 0, g.data.size); o += g.data.size; g.r.upload(); }
-        Gpu.flip(stream); statInst = n / inst; fluids.upload(); puffs.upload(); waves.upload(); beams.upload(); cones.upload();
+        Gpu.flip(stream); statInst = n / inst; fluids.upload(); puffs.upload(); waves.upload(); beams.upload(); cones.upload(); spans.upload();
         if(n == 0) return; Gl.bindBuffer(Gl.arrayBuffer, streamId); Gl.bufferData(Gl.arrayBuffer, n * 4, stream, Gl.streamDraw); Gl.bindBuffer(Gl.arrayBuffer, 0); //그릴 것이 없을 때 빈 자료를 올리면 안드로이드가 오류를 낸다
     }
     private final IntSeq rest = new IntSeq();
