@@ -95,7 +95,7 @@ def dress(parts,size,far=9.,k=72,seed=3,verbose=False,cull=True,tpu=None,explode
     P,N,pi,gk,lk=map(np.concatenate,(P,N,pi,gk,lk)); solid=np.array([not p.ghost for p in parts])[pi]; sc=scene(P[solid]); fn=np.cross(P[:,1]-P[:,0],P[:,2]-P[:,0]); ar=np.linalg.norm(fn,axis=1); fn/=np.maximum(ar,1e-12)[:,None]; k0=ar>2e-6
     if cull:
         keep=creep(sc,P,fn,seen(sc,P,fn,k0,rng),k0,pi,rng)
-        keep&=~((P[...,2].max(1)<.02)&(fn[:,2]<-.5)); P,N,pi,gk,fn,ar,lk=[x[keep] for x in(P,N,pi,gk,fn,ar,lk)]
+        keep&=~((P[...,2].max(1)<.02)&(fn[:,2]<-.5)&GROUND); P,N,pi,gk,fn,ar,lk=[x[keep] for x in(P,N,pi,gk,fn,ar,lk)]
     H,W=size[0]-foot,size[1]; n=len(P); F0=np.where(gk==0)[0]; code,inv=np.unique(lk[F0],return_inverse=True); inv=inv.reshape(-1,3); nc=len(code); a=np.concatenate([inv[:,0],inv[:,1]]); b=np.concatenate([inv[:,1],inv[:,2]]); lab=cc(sp.coo_matrix((np.ones(len(a)),(a,b)),shape=(nc,nc)),directed=False)[1]; R=flat_rects(P,fn,F0,lab[inv[:,0]]) if len(F0) else []
     # 빌려 쓸 평면이 버려진 깎은 모서리는 한 칸씩 따로 받는다
     st=np.where(gk!=0)[0]; pos=np.searchsorted(code,lk[st]).clip(0,max(nc-1,0)); ok=(code[pos]==lk[st]).all(1) if nc else np.zeros(len(st),bool); alone=st[~ok]; w,h=np.array([r[4] for r in R]+[0.]*len(alone)),np.array([r[5] for r in R]+[0.]*len(alone))
