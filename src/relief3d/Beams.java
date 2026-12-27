@@ -26,8 +26,7 @@ public class Beams{
     static class Look{ float core, band, rim, haze, ball, tall = 48f; final Color hue = new Color(), heart = new Color(); }
     private final ObjectMap<TextureRegion, Look> looks = new ObjectMap<>(); private final java.nio.ByteBuffer pix = Buffers.newByteBuffer(256 * 4);
     private int read(TextureRegion r, int x, int y, int w, int h){ //그림 묶음에서 한 줄을 읽는다
-        IntBuffer was = Buffers.newIntBuffer(16); Gl.getIntegerv(Gl.framebufferBinding, was); int f = Gl.genFramebuffer(); Gl.bindFramebuffer(Gl.framebuffer, f); Gl.framebufferTexture2D(Gl.framebuffer, Gl.colorAttachment0, Gl.texture2d, r.texture.getTextureObjectHandle(), 0);
-        Gpu.clear(pix); Gl.pixelStorei(Gl.packAlignment, 1); Gl.readPixels(r.getX() + x, r.getY() + y, w, h, Gl.rgba, Gl.unsignedByte, pix); Gl.bindFramebuffer(Gl.framebuffer, was.get(0)); Gl.deleteFramebuffer(f); return Math.max(w, h);
+        Gpu.read(r.texture, r.getX() + x, r.getY() + y, w, h, pix); return Math.max(w, h);
     }
     private int argb(int i){ return (pix.get(i * 4 + 3) & 255) << 24 | (pix.get(i * 4) & 255) << 16 | (pix.get(i * 4 + 1) & 255) << 8 | pix.get(i * 4 + 2) & 255; }
     private static boolean near(int a, int b){ return Math.abs((a >>> 24) - (b >>> 24)) < 40 && Math.abs((a >> 16 & 255) - (b >> 16 & 255)) + Math.abs((a >> 8 & 255) - (b >> 8 & 255)) + Math.abs((a & 255) - (b & 255)) < 36; }
@@ -140,6 +139,10 @@ public class Beams{
         px = p; add(ax, ay, from, bx, by, to, l, band, core, Color.clear, Beams.line, id); return k;
     }
     private final Look both = new Look();
+    /** 총알이 쏘는 광선(흡수 광선, 점 레이저). from, to: 두 끝의 높이. hit: 닿은 자리가 달아오르는지 */
+    boolean fire(Bullet b, Seq<Cmd> cs, TextureRegion line, TextureRegion end, float from, float to, boolean hit){
+        if(!on || !full) return false; for(int i = 0; i < cs.size; i++){ int k = find(cs, i, line, end); if(k == 0) continue; float c = cs.items[i + k - 1].color; Look l = look(line, end); add(x1, y1, from, x2, y2, to, l, c, c, Tmp.c3.abgr8888(c), hit ? dig : Beams.line, b.id); return true; } return false;
+    }
 
     /** kind: 광선의 종류. 광석을 캐는 광선은 닿는 자리가 달아오르고 둘레의 바닥까지 비춘다 */
     private void add(float x1, float y1, float z1, float x2, float y2, float z2, Look p, float tint, float heart, Color ore, int kind, int seed){
