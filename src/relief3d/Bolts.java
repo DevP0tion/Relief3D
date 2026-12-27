@@ -21,11 +21,11 @@ public class Bolts{
     static final int lamps = 150; //둘레를 비추는 총알의 수. 가까운 것부터다
     static final int cell = 64, side = 8; //부풀린 윤곽 한 장의 크기, 한 줄에 담는 수
     static class Mould{ int at = -1; float fx, fy, half; } //fx fy: 가장 두꺼운 곳의 두께를 그림의 폭과 길이에 견준 것, half: 가장 넓은 줄의 반폭
-    final Scene sc; final Cam3D cam; Shader shader, tape; private final int cube, stream, vao, strip, tapeVao; private int sheet; private final ObjectMap<Texture, LongMap<Mould>> moulds = new ObjectMap<>(); private int made;
+    final Scene sc; final Cam3D cam; Shader shader, lamp, tape; private final int cube, stream, vao, strip, tapeVao; private int sheet; private final ObjectMap<Texture, LongMap<Mould>> moulds = new ObjectMap<>(); private int made;
     private FloatBuffer buf = Buffers.newFloatBuffer(1 << 10), tapes = Buffers.newFloatBuffer(1 << 12); private float[] a = new float[inst * 64]; private long[] order = new long[64]; private int n; private final FloatSeq t = new FloatSeq(); private boolean on;
 
     Bolts(Scene sc, Cam3D cam, String vert, String frag, String tapeVert, String tapeFrag){
-        this.sc = sc; this.cam = cam; Twins.now.add(vert, frag, s -> shader = s); Twins.now.add(tapeVert, tapeFrag, s -> tape = s); cube = Waves.cube(); stream = Gl.genBuffer(); strip = Gl.genBuffer(); IntBuffer i = Buffers.newIntBuffer(2); Core.gl30.glGenVertexArrays(2, i); vao = i.get(0); tapeVao = i.get(1);
+        this.sc = sc; this.cam = cam; Twins.now.add(vert, frag, s -> shader = s); Twins.now.add("#define LAMP\n" + vert, "#define LAMP\n" + frag, s -> lamp = s); Twins.now.add(tapeVert, tapeFrag, s -> tape = s); cube = Waves.cube(); stream = Gl.genBuffer(); strip = Gl.genBuffer(); IntBuffer i = Buffers.newIntBuffer(2); Core.gl30.glGenVertexArrays(2, i); vao = i.get(0); tapeVao = i.get(1);
     }
     void clear(){ n = 0; t.clear(); on = !sc.sprites.on && Core.settings.getBool("r3d-fx", true); }
     boolean isEmpty(){ return n == 0 && t.isEmpty(); }
@@ -195,13 +195,16 @@ public class Bolts{
             Shader s = tape; begin(s, w, h, glow); Core.gl30.glBindVertexArray(tapeVao); for(int i = 0; i < 16; i++) Gl.disableVertexAttribArray(i); Gl.bindBuffer(Gl.arrayBuffer, strip);
             for(int k = 0; k < 4; k++){ int l = s.getAttributeLocation(bits[k]); if(l < 0) continue; Gl.enableVertexAttribArray(l); Core.gl30.glVertexAttribDivisor(l, 0); if(k == 2) Gl.vertexAttribPointer(l, 4, Gl.unsignedByte, true, vert * 4, 20); else Gl.vertexAttribPointer(l, k == 1 ? 2 : 3, Gl.floatV, false, vert * 4, k == 0 ? 0 : k == 1 ? 12 : 24); } Gl.drawArrays(Gl.triangles, 0, drawn);
         }
-        if(n > 0){
-            Shader s = shader; begin(s, w, h, glow); Gl.bindTexture(Gl.texture2d, sheet); s.setUniformi("u_mould", 0); s.setUniformf("u_toSun", sc.toSun.x, sc.toSun.y, sc.toSun.z); Gl.enable(Gl.cullFace); Gl.cullFace(Gl.front); Core.gl30.glBindVertexArray(vao); for(int i = 0; i < 16; i++) Gl.disableVertexAttribArray(i);
-            int p = s.getAttributeLocation("a_pos"); Gl.bindBuffer(Gl.arrayBuffer, cube); Gl.enableVertexAttribArray(p); Core.gl30.glVertexAttribDivisor(p, 0); Gl.vertexAttribPointer(p, 3, Gl.floatV, false, 12, 0); Gl.bindBuffer(Gl.arrayBuffer, stream);
-            for(int k = 0; k < 7; k++){ int l = s.getAttributeLocation(names[k]); if(l < 0) continue; Gl.enableVertexAttribArray(l); Core.gl30.glVertexAttribDivisor(l, 1); if(k > 4) Gl.vertexAttribPointer(l, 4, Gl.unsignedByte, true, inst * 4, 80 + (k - 5) * 4); else Gl.vertexAttribPointer(l, 4, Gl.floatV, false, inst * 4, k * 16); }
-            Core.gl30.glDrawArraysInstanced(Gl.triangles, 0, 36, n); Gl.cullFace(Gl.back); Gl.disable(Gl.cullFace);
-        }
+        if(n > 0 && !glow){ Gl.enable(Gl.depthTest); Gl.depthFunc(Gl.gequal); boxes(lamp, w, h, false, Math.max(n - lamps, 0)); Gl.depthFunc(Gl.lequal); Gl.disable(Gl.depthTest); } //둘레의 표면에 비치는 빛을 먼저. 가까운 것이 뒤쪽에 놓여 있다
+        if(n > 0) boxes(shader, w, h, glow, 0);
         Gl.bindBuffer(Gl.arrayBuffer, 0); Core.gl30.glBindVertexArray(0); Gl.enable(Gl.depthTest); Blending.normal.apply();
+    }
+    /** 총알마다 상자 하나의 뒷면을 칠한다. from: 건너뛸 수 */
+    private void boxes(Shader s, int w, int h, boolean glow, int from){
+        begin(s, w, h, glow); Gl.bindTexture(Gl.texture2d, sheet); s.setUniformi("u_mould", 0); s.setUniformf("u_toSun", sc.toSun.x, sc.toSun.y, sc.toSun.z); Gl.enable(Gl.cullFace); Gl.cullFace(Gl.front); Core.gl30.glBindVertexArray(vao); for(int i = 0; i < 16; i++) Gl.disableVertexAttribArray(i);
+        int p = s.getAttributeLocation("a_pos"), o = from * inst * 4; Gl.bindBuffer(Gl.arrayBuffer, cube); Gl.enableVertexAttribArray(p); Core.gl30.glVertexAttribDivisor(p, 0); Gl.vertexAttribPointer(p, 3, Gl.floatV, false, 12, 0); Gl.bindBuffer(Gl.arrayBuffer, stream);
+        for(int k = 0; k < 7; k++){ int l = s.getAttributeLocation(names[k]); if(l < 0) continue; Gl.enableVertexAttribArray(l); Core.gl30.glVertexAttribDivisor(l, 1); if(k > 4) Gl.vertexAttribPointer(l, 4, Gl.unsignedByte, true, inst * 4, o + 80 + (k - 5) * 4); else Gl.vertexAttribPointer(l, 4, Gl.floatV, false, inst * 4, o + k * 16); }
+        Core.gl30.glDrawArraysInstanced(Gl.triangles, 0, 36, n - from); Gl.cullFace(Gl.back); Gl.disable(Gl.cullFace);
     }
     private void begin(Shader s, int w, int h, boolean glow){
         s.bind(); sc.common(s); s.setUniformi("u_zbuf", 7); s.setUniformi("u_noise", 12); s.setUniformf("u_lens", cam.cam.near, cam.cam.far, 1f / w, 1f / h); s.setUniformf("u_front", cam.dir.x, cam.dir.y, cam.dir.z); s.setUniformf("u_glow", glow ? 1f : 0f); s.setUniformf("u_pix", 2f * 0.41421f / Scene.lines()); s.setUniformf("u_dark", sc.airVeil); s.setUniformf("u_clock", (Time.time / 60f) % 4096f);

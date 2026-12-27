@@ -29,14 +29,21 @@ vec3 skin(int mat, vec3 w, vec3 p, vec3 n, vec3 d, vec3 hue, vec3 core, float to
     if(mat == 13){ float vein = 1.0 - smoothstep(0.03, 0.12, abs(g.g - 0.5)), beat = 0.5 + 0.5 * sin(T * 6.0 - u.y * 1.6 + seed * 30.0); return mix(hue * 0.8, core, top * 0.8) * (0.22 + 0.72 * lit) + core * vein * (0.10 + 0.40 * beat) + pow(max(dot(n, h), 0.0), 60.0) * 0.9 + core * fr * 0.4; } //흡수탄: 젖은 살 같은 겉에 맥이 뛴다
     return metal(mix(hue * 0.92, core * 0.95, top * 0.85), n, d, 0.22) + core * top * hot * 0.55 + hue * hot * 0.18; //구리와 납: 반들거리는 피갑탄
 }
+#ifdef LAMP
+void main(){ //둘레의 표면에 비치는 빛. 상자의 뒷면을 그 앞에 표면이 있는 화면 점에만 칠하므로, 빛이 닿지 않는 점은 계산하지 않는다
+    vec3 d = normalize(v_world - u_eye), A = v_a.xyz, y = v_b.xyz, hue = v_out.rgb; float hot = v_d.x, reach = v_d.y, z = texture2D(u_zbuf, gl_FragCoord.xy * u_lens.zw).r, wall = u_lens.x * u_lens.y / (u_lens.y - z * (u_lens.y - u_lens.x)) / dot(d, u_front), px = u_pix * distance(A, u_eye), R0 = min(v_d.w, v_a.w), R = max(R0, px * 0.55), inner = max(v_b.w - R, 0.0); int mat = int(v_mat + 0.5);
+    vec3 P = u_eye + d * wall, N = cross(dFdx(P), dFdy(P)), to = A + y * clamp(dot(P - A, y), -inner, inner) - P; float r = length(to); if(z >= 0.99999 || r >= reach) discard; N /= max(length(N), 1e-9); N *= -sign(dot(N, d) + 1e-6);
+    float keep = v_out.a * min(R0 / R, 1.0) * (1.0 - smoothstep(0.72, 1.0, distance(A.xy, u_eye.xy) / u_fog.w)); if(u_dark > 0.5) keep *= 1.0 - veilAt(A.xy).a;
+    gl_FragColor = vec4((mat == 4 || mat == 15 ? vec3(1.0, 0.55, 0.22) : mix(hue, v_core.rgb, 0.25)) * (0.3 + 0.7 * max(dot(N, to / max(r, 0.01)), 0.0)) * pow(1.0 - r / reach, 2.0) * 0.55 * hot * keep, 0.0);
+}
+#else
 void main(){
-    vec3 d = normalize(v_world - u_eye), A = v_a.xyz, y = v_b.xyz, x = v_x, zz = cross(x, y); float hh = v_b.w, hw = v_d.w, th = v_a.w, hot = v_d.x, reach = v_d.y, seed = v_c.w, T = u_clock; int form = int(v_c.z + 0.5), mat = int(v_mat + 0.5);
+    vec3 d = normalize(v_world - u_eye), A = v_a.xyz, y = v_b.xyz, x = v_x, zz = cross(x, y); float hh = v_b.w, hw = v_d.w, th = v_a.w, hot = v_d.x, seed = v_c.w, T = u_clock; int form = int(v_c.z + 0.5), mat = int(v_mat + 0.5);
     vec2 at = gl_FragCoord.xy * u_lens.zw; float z = texture2D(u_zbuf, at).r, wall = u_lens.x * u_lens.y / (u_lens.y - z * (u_lens.y - u_lens.x)) / dot(d, u_front), px = u_pix * distance(A, u_eye), R0 = min(hw, th), R = max(R0, px * 0.55), small = min(R0 / R, 1.0);
-    vec3 P = u_eye + d * wall, N = cross(dFdx(P), dFdy(P)), hue = v_out.rgb, core = v_core.rgb; float inner = max(hh - R, 0.0);
-    vec3 n = form == 2 || form == 4 ? pass(d, A - y * hh, y, hh * 2.0) : pass(d, A - y * inner, y, inner * 2.0); float rho = n.x, tt = n.z, see = clamp((wall - tt) / R + 0.6, 0.0, 1.0) * step(0.0, tt), shine = 0.03 + 0.13 * hot; vec4 c = vec4(0.0); vec3 light = vec3(0.0);
+    vec3 hue = v_out.rgb, core = v_core.rgb; float inner = max(hh - R, 0.0);
+    vec3 n = form == 2 || form == 4 ? pass(d, A - y * hh, y, hh * 2.0) : pass(d, A - y * inner, y, inner * 2.0); float rho = n.x, tt = n.z, see = clamp((wall - tt) / R + 0.6, 0.0, 1.0) * step(0.0, tt), shine = 0.03 + 0.13 * hot; vec4 c = vec4(0.0);
     float keep = v_out.a * small * (1.0 - smoothstep(0.72, 1.0, distance(A.xy, u_eye.xy) / u_fog.w)); if(u_dark > 0.5) keep *= 1.0 - veilAt(A.xy).a;
-    vec3 to = A + y * clamp(dot(P - A, y), -inner, inner) - P; float r = length(to); if(reach > 0.0 && u_glow < 0.5 && z < 0.99999 && r < reach){ N /= max(length(N), 1e-9); N *= -sign(dot(N, d) + 1e-6); light = (mat == 4 || mat == 15 ? vec3(1.0, 0.55, 0.22) : mix(hue, core, 0.25)) * (0.3 + 0.7 * max(dot(N, to / max(r, 0.01)), 0.0)) * pow(1.0 - r / reach, 2.0) * 0.55 * hot; }
-    if(rho > max(v_e.x > 0.0 ? hw * 1.9 : 0.0, R * (v_e.y > 0.0 ? 5.0 : v_e.x + v_e.z > 0.0 ? 3.6 : 2.9) + hw - R0) + px * 2.0){ if(dot(light, light) < 1e-5) discard; gl_FragColor = vec4(light * keep, 0.0); return; } //몸에서 먼 화면 점은 비치는 빛만
+    if(rho > max(v_e.x > 0.0 ? hw * 1.9 : 0.0, R * (v_e.y > 0.0 ? 5.0 : v_e.x + v_e.z > 0.0 ? 3.6 : 2.9) + hw - R0) + px * 2.0) discard;
     if(form == 2){ //뿔: 밑동이 굵고 끝이 뾰족한 빛. 가운데가 하얗다
         float g = 1.0 - n.y / (hh * 2.0), w = max(hw * g, px * 0.5), e = rho / w, wisp = fuzz(vec3(seed, n.y * 0.03 - T * 1.7, T * 0.4)).g, I = 1.0 - smoothstep(0.75, 1.0 + px / w, e);
         c.rgb += hue * exp(-e * 1.4) * (1.0 - smoothstep(2.0, 3.4, e)) * 0.45 * see * g;
@@ -93,6 +100,7 @@ void main(){
     if(v_e.w > 0.0){ //신호: 유도탄의 눈, 폭탄의 깜박이는 불
         vec3 C = A + (mat == 2 ? y * hh * 0.82 : -y * hh * 0.25 + zz * th * 0.95 * sign(zz.z)) - u_eye; float ta = dot(C, d), q = length(C - d * ta) / max(R * 0.20, px * 0.8), on = mat == 2 ? 0.65 + 0.35 * sin(T * 16.0 + seed * 30.0) : step(0.55, fract(T * 3.5 + seed)); c.rgb += (mat == 2 ? vec3(0.45, 0.90, 1.0) : vec3(1.0, 0.22, 0.12)) * (bell(q) + 0.28 * bell(q / 2.6)) * on * v_e.w * clamp((wall - ta) / R + 0.8, 0.0, 1.0);
     }
-    c.rgb += light * (1.0 - c.a); c *= keep; if(max(max(c.r, c.g), max(c.b, c.a)) < 0.004) discard;
+    c *= keep; if(max(max(c.r, c.g), max(c.b, c.a)) < 0.004) discard;
     gl_FragColor = u_glow > 0.5 ? vec4(min(c.rgb, vec3(1.3)) * shine, 0.0) : c;
 }
+#endif

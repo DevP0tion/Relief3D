@@ -44,10 +44,10 @@ public class Behind{
 
     private int haze;
     /** 장면 버퍼가 묶인 상태에서 부른다. 지금까지의 깊이를 줄여 번짐 화면에 옮긴다. 가리는 물체를 번짐 화면에 한 번 더 그리지 않기 위해서다. 끝나면 장면 버퍼를 다시 묶어야 한다. */
-    public void shrink(arc.graphics.gl.FrameBuffer to, boolean fresh){
+    public void shrink(arc.graphics.gl.FrameBuffer to, boolean renew){
         int gw = to.getWidth(), gh = to.getHeight(); Gl.bindFramebuffer(drawFbo, fbo); Core.gl30.glBlitFramebuffer(0, 0, w, h, 0, 0, w, h, Gl.depthBufferBit, Gl.nearest); fresh = true;
         Gl.bindFramebuffer(readFbo, fbo); Gl.bindFramebuffer(drawFbo, to.getFramebufferHandle());
-        if(fresh){ if(haze != 0) Gl.deleteRenderbuffer(haze); haze = Gl.genRenderbuffer(); Gl.bindRenderbuffer(Gl.renderbuffer, haze); Gl.renderbufferStorage(Gl.renderbuffer, depth24, gw, gh); Gl.bindRenderbuffer(Gl.renderbuffer, 0); Gl.framebufferRenderbuffer(drawFbo, Gl.depthAttachment, Gl.renderbuffer, haze); }
+        if(renew){ if(haze != 0) Gl.deleteRenderbuffer(haze); haze = Gl.genRenderbuffer(); Gl.bindRenderbuffer(Gl.renderbuffer, haze); Gl.renderbufferStorage(Gl.renderbuffer, depth24, gw, gh); Gl.bindRenderbuffer(Gl.renderbuffer, 0); Gl.framebufferRenderbuffer(drawFbo, Gl.depthAttachment, Gl.renderbuffer, haze); }
         Core.gl30.glBlitFramebuffer(0, 0, w, h, 0, 0, gw, gh, Gl.depthBufferBit, Gl.nearest);
     }
 
