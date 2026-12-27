@@ -7,7 +7,6 @@ atmospheric-concentrator 11.76 0.594
 basic-assembler-module 9.63
 beam-link 9.20
 beam-tower 9.59
-blast-door 11.02
 block-2 8.82
 block-4 11.53
 build-tower-base 10.16
@@ -90,11 +89,16 @@ reinforced-container 10.26
 reinforced-liquid-container 9.23 0.391
 reinforced-liquid-router 8.19 0.469
 reinforced-liquid-tank 14.75 0.406
-reinforced-surge-wall-large 10.04
 reinforced-vault 10.54
 rotary-pump 10.46
 rtg-generator 6.20
-scrap-wall-gigantic 14.44
+scrap-wall-gigantic 19.38
+scrap-wall-huge1 18.79
+scrap-wall-huge2 18.79
+scrap-wall-huge3 18.82
+scrap-wall-large1 18.91
+scrap-wall-large2 18.91
+scrap-wall-large4 18.91
 separator 7.28 0.484
 ship-assembler 5.69
 ship-assembler-top 12.92 0.406
@@ -120,7 +124,6 @@ target-dummy 9.00
 tetrative-reconstructor 5.17
 tetrative-reconstructor-top 15.51 0.552
 thruster 11.77
-titanium-wall-large 8.69
 unit-cargo-unload-point 1.82
 unit-repair-tower 11.11
 vent-condenser 9.48 0.138

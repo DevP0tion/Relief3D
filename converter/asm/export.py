@@ -4,8 +4,8 @@ import numpy as np, math, pickle, time, recipes, dress as D, forge as S, kit
 
 B=__import__('os').path.dirname(__import__('os').path.dirname(__import__('os').path.abspath(__file__))); TALL=3.; ERR=(.12,.30,.80)
 def scale(W): return 4 if W<=64 else 3 if W<=96 else 2
-def far(parts,uv):
-    """먼 거리용: 모서리를 깎지 않은 부품을 합쳐 단계별로 줄인다"""
+def far(parts,uv,lift=0.):
+    """먼 거리용: 모서리를 깎지 않은 부품을 합쳐 단계별로 줄인다. 줄인 면은 원래 면보다 오차만큼 속으로 들어갈 수 있으므로 그늘은 그만큼(lift가 더 크면 그만큼) 바깥에서 잰다. lift를 준 넓은 벽은 줄이면서 조금 기운 면의 법선을 바로 세운다(반사된 지평선이 띠로 비치지 않게)"""
     import meshoptimizer as mo
     V=[];F=[];Q=[]; n=0
     for i,p in enumerate(parts): v,f=S.mesh_of(p.m); V.append(v); F.append(f+n); Q.append(np.full(len(f),i)); n+=len(v)
@@ -14,7 +14,7 @@ def far(parts,uv):
     for e in ERR:
         dst=np.zeros(len(I),np.uint32); r=np.zeros(1,np.float32); m=mo.simplify(dst,I,V.astype(np.float32),target_index_count=3,target_error=e,options=mo.SIMPLIFY_ERROR_ABSOLUTE|mo.SIMPLIFY_PRUNE,result_error=r); J=dst[:m]
         if m<3 or m>len(prev): J=prev
-        prev=J; T=J.reshape(-1,3); A=V[T]; g=np.cross(A[:,1]-A[:,0],A[:,2]-A[:,0]); l=np.linalg.norm(g,axis=1); T,A,g,l=T[l>1e-9],A[l>1e-9],g[l>1e-9],l[l>1e-9]; g/=l[:,None]; c=A.mean(1,keepdims=True); ao=D.rays(sc,(A*.8+c*.2).reshape(-1,3),np.repeat(g,3,0),40,9.); idx=[]
+        prev=J; T=J.reshape(-1,3); A=V[T]; g=np.cross(A[:,1]-A[:,0],A[:,2]-A[:,0]); l=np.linalg.norm(g,axis=1); T,A,g,l=T[l>1e-9],A[l>1e-9],g[l>1e-9],l[l>1e-9]; g/=l[:,None]; g=np.where(np.abs(g).max(1,keepdims=True)>.99,np.round(g),g) if lift else g; c=A.mean(1,keepdims=True); ao=D.rays(sc,(A*.8+c*.2+g[:,None]*max(e,lift)).reshape(-1,3),np.repeat(g,3,0),40,9.); idx=[]
         for t in range(len(T)):
             u=uv[own[T[t,0]]]
             for j in range(3):
@@ -70,7 +70,7 @@ def one(n,verbose=True):
     ex=lambda P:np.stack([P[...,0]*4+W/2,H/2-P[...,1]*4,P[...,2]/TALL],-1); nm=lambda N:(lambda q:q/np.maximum(np.linalg.norm(q,axis=-1,keepdims=True),1e-9))(N*[1,1,TALL])
     tri=np.concatenate([ex(o.P),o.uv/s,np.repeat(o.sw[:,None,None]/255.,3,1),nm(o.N)],-1)
     z=heightmap(o.P,W,H); m=z>.05
-    v,L=far(r.P,uv); f=np.concatenate([ex(v[:,:3]),v[:,3:5]/s,nm(v[:,5:8]),v[:,8:9]],1); os.makedirs(B+'/cachel',exist_ok=True)
+    v,L=far(r.P,uv,getattr(r,'lift',0.)); f=np.concatenate([ex(v[:,:3]),v[:,3:5]/s,nm(v[:,5:8]),v[:,8:9]],1); os.makedirs(B+'/cachel',exist_ok=True)
     if n in GATES:       # 화물이 드나드는 문이 있는 건물: 네 변을 따로 갈아 끼울 수 있게 대각선에서 나눈다. 0 오른쪽(나가는 문), 2 왼쪽(들어오는 문)
         import shape as OLD; tri=np.concatenate([OLD.wedge(tri,W/2,H/2,j) for j in((2,0) if gate else range(4))])
     pane=None
