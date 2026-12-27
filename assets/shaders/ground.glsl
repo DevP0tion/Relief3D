@@ -33,16 +33,16 @@ vec3 terrain(sampler2D t, vec3 pos, vec2 slope, vec3 sun, float s, float wet){
         g *= 1.0 - far; cav *= 1.0 - far; sh = smoothstep(0.0, 0.16, sh) * (1.0 - far);
     }
     vec3 n = normalize(vec3(-g - slope, 1.0)), v = normalize(u_eye - pos); float nl = max(dot(n, sun), 0.0) / sun.z, a = noise(p * 0.045, 0.0) + noise(p * 0.13 + 5.0, 0.0) * 0.6 - 0.8;
-    float gr = m == 1 ? (hash(floor(p * 9.0)) - 0.5) * 0.09 * keep(9.0) : m == 11 || m == 5 ? 0.0 : (noise(p * 6.0, 0.0) - 0.5) * 0.10 * keep(6.0);
-    if(m == 2){ float k = keep(5.0); if(k > 0.0) gr += ((noise(vec2(p.x * 5.2 + p.y * 3.0, p.y * 2.6 - p.x * 1.5) + noise(p * 0.7, 0.0) * 3.0, 0.0) - 0.5) * 0.26) * k; } else if(m == 9) gr += (noise(p * 3.2, 0.0) - 0.5) * 0.24 * keep(3.2); //풀과 이끼의 결
+    float gr = 0.0, fine = keep(6.0); if(m == 1) gr = (hash(floor(p * 9.0)) - 0.5) * 0.09 * keep(9.0); else if(m != 11 && m != 5 && fine > 0.0) gr = (noise(p * 6.0, 0.0) - 0.5) * 0.10 * fine; //멀어서 뺄 무늬는 계산하지 않는다
+    if(m == 2){ float k = keep(5.0); if(k > 0.0) gr += ((noise(vec2(p.x * 5.2 + p.y * 3.0, p.y * 2.6 - p.x * 1.5) + noise(p * 0.7, 0.0) * 3.0, 0.0) - 0.5) * 0.26) * k; } else if(m == 9 && keep(3.2) > 0.0) gr += (noise(p * 3.2, 0.0) - 0.5) * 0.24 * keep(3.2); //풀과 이끼의 결
     c *= 1.0 + a * (m == 11 ? 0.03 : m == 4 || m == 8 ? 0.05 : 0.10) + gr;
     float ao = clamp(1.0 + min(cav, 0.0) * (m == 1 || m == 4 ? 1.1 : m == 11 ? 0.8 : 2.6), 0.35, 1.0); if(m == 4) c = mix(c, c * vec3(0.86, 0.93, 1.03), clamp(-cav * 5.0, 0.0, 1.0)); //눈의 파인 곳은 푸르다
     vec3 o = c * ao * mix(vec3(0.52, 0.53, 0.64) * (0.86 + 0.14 * n.z), vec3(clamp(0.36 + 0.64 * nl * (1.0 - 0.75 * sh), 0.30, 1.40)), s);
     //윤기: 얼음, 젖은 진흙, 금속, 눈의 반짝임
     float gloss = m == 5 ? 1.0 : m == 7 ? 0.95 : m == 11 ? 0.75 : wet * 0.25; float nv = max(dot(n, v), 0.03), nh = max(dot(n, normalize(sun + v)), 0.0);
     if(gloss > 0.01){ vec3 rr = reflect(-v, n); rr.z = abs(rr.z); float F = m == 11 ? 0.22 : 0.05 + 0.75 * pow(1.0 - nv, 5.0); o += (sky(rr, m == 11 ? 0.45 : 0.18) * F * (m == 11 ? c * 1.6 : vec3(1.0)) * 0.55 + vec3(1.0, 0.96, 0.88) * pow(nh, m == 11 ? 40.0 : 150.0) * s * 0.55) * gloss; }
-    if(m == 1){ vec2 q = p * 6.5, i = floor(q); vec3 f = normalize(vec3(hash(i) - 0.5, hash(i + 7.7) - 0.5, 0.55)); o += step(0.86, hash(i + 3.1)) * pow(max(dot(f, normalize(sun + v)), 0.0), 90.0) * smoothstep(0.45, 0.10, length(q - i - 0.5)) * s * keep(6.5) * 0.45; } //알갱이마다 다른 쪽을 보는 반짝임
-    if(m == 4 || m == 8){ vec2 q = p * 3.4; float sp = hash(floor(q)), tw = step(0.985, fract(sp * 7.0 + dot(v.xy, vec2(3.1, 2.3)) * 1.5)) * step(0.55, sp) * smoothstep(0.42, 0.05, length(fract(q) - 0.5)); o += tw * s * keep(3.4) * 0.55; }
+    if(m == 1 && s > 0.0 && keep(6.5) > 0.0){ vec2 q = p * 6.5, i = floor(q); vec3 f = normalize(vec3(hash(i) - 0.5, hash(i + 7.7) - 0.5, 0.55)); o += step(0.86, hash(i + 3.1)) * pow(max(dot(f, normalize(sun + v)), 0.0), 90.0) * smoothstep(0.45, 0.10, length(q - i - 0.5)) * s * keep(6.5) * 0.45; } //알갱이마다 다른 쪽을 보는 반짝임
+    if((m == 4 || m == 8) && s > 0.0 && keep(3.4) > 0.0){ vec2 q = p * 3.4; float sp = hash(floor(q)), tw = step(0.985, fract(sp * 7.0 + dot(v.xy, vec2(3.1, 2.3)) * 1.5)) * step(0.55, sp) * smoothstep(0.42, 0.05, length(fract(q) - 0.5)); o += tw * s * keep(3.4) * 0.55; }
     if(m == 10){ float hot = smoothstep(0.10, 0.32, c.r - c.b) * smoothstep(0.35, 0.60, c.r); vec2 q = p * 0.3; float f = noise(q + vec2(u_time * 0.10, -u_time * 0.07), 0.0) * 0.6 + noise(q * 2.3 - u_time * 0.08, 0.0) * 0.4; o = mix(o, raw * (0.80 + 0.55 * f), hot); }
     return o;
 }

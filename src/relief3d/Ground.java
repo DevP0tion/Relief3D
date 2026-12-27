@@ -138,11 +138,21 @@ public class Ground{
 
     // ---- 솟은 땅
 
-    static final float patchSize = 40f, wide = 140f; private static final int fold = 80; private Mesh weave; final Vec2 lift = new Vec2(), aim = new Vec2(); float raised; //wide: 솟게 그리는 네모의 반폭, aim: 그 가운데, lift: 조각에 맞춘 가운데. 높이는 aim에서 멀어지는 대로 옅어지므로 조각이 바뀌어도 튀지 않는다
+    static final float patchSize = 40f, wide = 140f; private static final int fold = 80; private static final float[] slack = {0f, 0.05f, 0.12f}; private final int[] knots = new int[slack.length + 1]; private Mesh weave; final Vec2 lift = new Vec2(), aim = new Vec2(); float raised; //wide: 솟게 그리는 네모의 반폭, aim: 그 가운데, slack: 격자를 1, 2, 4칸씩 건너뛸 때 어긋나는 높이, knots: 건너뛰는 단계마다 색인이 시작되는 곳, lift: 조각에 맞춘 가운데. 높이는 aim에서 멀어지는 대로 옅어지므로 조각이 바뀌어도 튀지 않는다
     private void weave(){
-        int n = fold + 1; float[] v = new float[n * n * 3]; short[] e = new short[fold * fold * 6]; for(int i = 0; i < n * n; i++){ v[i * 3] = i % n / (float)fold; v[i * 3 + 1] = i / n / (float)fold; }
-        for(int i = 0, o = 0; i < fold * fold; i++){ int a = i / fold * n + i % fold; for(int q : new int[]{a, a + 1, a + n + 1, a, a + n + 1, a + n}) e[o++] = (short)q; } weave = new Mesh(true, n * n, e.length, VertexAttribute.position3); weave.setVertices(v); weave.setIndices(e);
+        int n = fold + 1; float[] v = new float[n * n * 3]; ShortSeq e = new ShortSeq(); for(int i = 0; i < n * n; i++){ v[i * 3] = i % n / (float)fold; v[i * 3 + 1] = i / n / (float)fold; }
+        for(int l = 0; l < slack.length; l++){
+            int k = 1 << l; for(int y = 0; y < fold; y += k) for(int x = 0; x < fold; x += k){
+                int a = y * n + x; if(k == 1 || x > 0 && y > 0 && x + k < fold && y + k < fold){ knot(e, a, a + k, a + k * n + k); knot(e, a, a + k * n + k, a + k * n); continue; }
+                int m = a + k / 2 * n + k / 2; //조각의 가장자리는 이웃 조각의 단계와 상관없이 틈이 없도록 언제나 촘촘하게 잇는다
+                for(int q = 0, w; q < k; q += w){ w = y == 0 ? 1 : k; knot(e, m, a + q, a + q + w); } for(int q = 0, w; q < k; q += w){ w = y + k == fold ? 1 : k; knot(e, m, a + k * n + q, a + k * n + q + w); }
+                for(int q = 0, w; q < k; q += w){ w = x == 0 ? 1 : k; knot(e, m, a + q * n, a + (q + w) * n); } for(int q = 0, w; q < k; q += w){ w = x + k == fold ? 1 : k; knot(e, m, a + k + q * n, a + k + (q + w) * n); }
+            }
+            knots[l + 1] = e.size;
+        }
+        weave = new Mesh(true, n * n, e.size, VertexAttribute.position3); weave.setVertices(v); weave.setIndices(e.toArray());
     }
+    private static void knot(ShortSeq e, int a, int b, int c){ e.add((short)a, (short)b, (short)c); }
     /** 이번 프레임에 솟게 그릴 네모를 정한다. 높이 올라가 얼룩이 점처럼 작아지면 그리지 않는다. */
     boolean raise(Cam3D cam, boolean fine){
         raised = !fine ? 0f : 1f - Mathf.clamp((cam.eye.z - 150f) / 60f); if(raised <= 0f) return false; float d = Math.min(cam.eye.z, wide * 0.6f), l = Math.max(Mathf.len(cam.dir.x, cam.dir.y), 0.001f); aim.set(cam.eye.x + cam.dir.x / l * d * Math.min(l * 1.4f, 1f), cam.eye.y + cam.dir.y / l * d * Math.min(l * 1.4f, 1f));
@@ -154,8 +164,13 @@ public class Ground{
     private boolean rim(float x, float y){
         int x0 = Mathf.floor(x / 8f) - 3, y0 = Mathf.floor(y / 8f) - 3, n = (int)(patchSize / 8f) + 6; if(x0 < 0 || y0 < 0 || x0 + n >= w || y0 + n >= h) return true; for(int j = y0; j <= y0 + n; j++) for(int i = x0; i <= x0 + n; i++) if(kinds[j * w + i] == 0) return true; return false;
     }
-    int raised(Cam3D cam, Shader s){
-        int tris = 0; for(float y = lift.y - half; y < lift.y + half; y += patchSize) for(float x = lift.x - half; x < lift.x + half; x += patchSize){ if(!cam.cam.frustum.containsSphere(x + patchSize / 2f, y + patchSize / 2f, 0f, patchSize * 0.72f)) continue; s.setUniformf("u_rect", x, y, patchSize, patchSize); s.setUniformf("u_rim", rim(x, y) ? 1f : 0f); weave.render(s, Gl.triangles); tris += fold * fold * 2; } return tris;
+    /** 이 조각을 몇 단계로 성기게 그릴지. 어긋난 높이가 화면 한 점의 0.7배보다 작아지는 단계를 고른다. pixel: 거리 1에서 그 크기 */
+    private int sparse(Cam3D cam, float x, float y, float pixel){
+        float dx = Math.max(Math.abs(cam.eye.x - x - patchSize / 2f) - patchSize / 2f, 0f), dy = Math.max(Math.abs(cam.eye.y - y - patchSize / 2f) - patchSize / 2f, 0f), far = Mathf.len(dx, dy) + patchSize * 1.42f, d = Mathf.sqrt(dx * dx + dy * dy + cam.eye.z * cam.eye.z);
+        float out = Math.max(Math.abs(aim.x - x - patchSize / 2f), Math.abs(aim.y - y - patchSize / 2f)) - patchSize / 2f, k = raised * (1f - Interp.smooth.apply(Mathf.clamp((out / wide - 0.65f) / 0.31f))) * Math.min(far / d, 1f); int l = 0; while(l < slack.length - 1 && slack[l + 1] * k < pixel * d) l++; return l; //내려다볼수록, 가장자리에서 높이가 옅어질수록 덜 어긋나 보인다
+    }
+    int raised(Cam3D cam, Shader s, float pixel){
+        int tris = 0; for(float y = lift.y - half; y < lift.y + half; y += patchSize) for(float x = lift.x - half; x < lift.x + half; x += patchSize){ if(!cam.cam.frustum.containsSphere(x + patchSize / 2f, y + patchSize / 2f, 0f, patchSize * 0.72f)) continue; s.setUniformf("u_rect", x, y, patchSize, patchSize); s.setUniformf("u_rim", rim(x, y) ? 1f : 0f); int l = sparse(cam, x, y, pixel), c = knots[l + 1] - knots[l]; weave.render(s, Gl.triangles, knots[l], c); tris += c / 3; } return tris;
     }
 
     public void gather(Cam3D cam, int tx0, int ty0, int tx1, int ty1, float reach){
