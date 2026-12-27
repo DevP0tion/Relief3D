@@ -38,6 +38,12 @@ final class Gpu{
     static void flip(java.nio.Buffer b){ b.flip(); }
     static void clear(java.nio.Buffer b){ b.clear(); }
 
+    /** 그림 묶음에서 네모난 조각을 읽는다 */
+    static void read(Texture t, int x, int y, int w, int h, java.nio.ByteBuffer to){
+        java.nio.IntBuffer was = Buffers.newIntBuffer(16); Gl.getIntegerv(Gl.framebufferBinding, was); int f = Gl.genFramebuffer(); Gl.bindFramebuffer(Gl.framebuffer, f); Gl.framebufferTexture2D(Gl.framebuffer, Gl.colorAttachment0, Gl.texture2d, t.getTextureObjectHandle(), 0);
+        clear(to); Gl.pixelStorei(Gl.packAlignment, 1); Gl.readPixels(x, y, w, h, Gl.rgba, Gl.unsignedByte, to); Gl.bindFramebuffer(Gl.framebuffer, was.get(0)); Gl.deleteFramebuffer(f);
+    }
+
     static Shader shader(String vert, String frag){
         if(!es) return new Shader(vert, frag);
         if(!lint) return new Pocket(vert, frag);

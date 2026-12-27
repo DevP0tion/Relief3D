@@ -48,6 +48,10 @@ public class Rays{
             if(r > 0.01f) add(b, from, to, dx, dy, body, r, t.frontLength, t.backLength, t.strokeTo / t.strokeFrom, Mathf.lerp(t.strokeFrom, t.strokeTo, Math.max(m - 2, 0) / Math.max(m - 1f, 1f)) / t.strokeFrom, 0f, 0f, 0f, -1f, t.colors);
             return true;
         }
+        if(b.type instanceof ContinuousFlameBulletType t && t.colors.length > 0 && plain(t, ContinuousFlameBulletType.class)){ //불길(서블리메이트)
+            float in = b.fin(t.lengthInterp), real = Damage.findLength(b, t.length * in, t.laserAbsorb, t.pierceCap); Drawf.light(b.x, b.y, b.x + dx * real * 1.1f, b.y + dy * real * 1.1f, t.lightStroke, t.lightColor, t.lightOpacity);
+            sc.bolts.jet(b, t, from, Float.isNaN(rise) ? (to - from) / Math.max(real, 8f) : rise, real, in); return true;
+        }
         return false;
     }
     private void add(Bullet b, float from, float to, float dx, float dy, float len, float r, float tip, float back, float core, float band, float side, float half, float cos, float age, Color[] cs){
