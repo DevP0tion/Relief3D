@@ -608,6 +608,11 @@ public class Scene{
     private byte[] nurses = {};
     /** 수리 광선을 쏘는 유닛인지 */
     private boolean nurse(mindustry.type.UnitType t){ if(t.id >= nurses.length) nurses = java.util.Arrays.copyOf(nurses, content.units().size); if(nurses[t.id] == 0) nurses[t.id] = (byte)(t.weapons.contains(w -> w instanceof mindustry.type.weapons.RepairBeamWeapon) ? 2 : 1); return nurses[t.id] == 2; }
+    /** 유닛이 이 총알을 쏜 높이. 조립한 무기는 형태에 든 높이의 가운데, 나머지와 그보다 낮은 무기는 low */
+    private float muzzle(Bullet b, Unit u, float low){
+        for(var m : u.mounts) if(m.weapon.bullet == b.type){ Relief r = lib.byName.get(m.weapon.name); if(r != null && r.unit) low = Math.max(low, (r.edge + r.peak) / 2f * hs + lib.lift(u.type.name, r.name) * hs / tall); break; }
+        return low + u.elevation * flyZ;
+    }
     /** 유닛의 몸 가운데쯤의 높이 */
     float belly(Unit u){ return (u.type.flying || u.elevation > 0.01f ? u.elevation * flyZ : 0f) + 1.2f * hs; }
 
@@ -838,7 +843,7 @@ public class Scene{
                 if(!cam.cam.frustum.containsSphere(x, y, alt, arm)) continue;
                 if(alt < 0.5f && !(u instanceof Legsc)){ float dp = pools.depthAt(world.tileWorld(x, y)); if(dp > 0f){ boolean boat = u.type.naval; if(!u.type.hovering) alt = boat ? 0.3f : -Math.min(dp * 0.35f, 0.8f); rings.add(x, y, u.hitSize * 0.42f, Mathf.clamp(0.35f + u.vel.len() * 0.6f, 0.35f, 1f)); } }
             }else if(d instanceof Bullet b){
-                kind = bullet; float from = b.owner instanceof Unit u ? 2f * hs + u.elevation * flyZ : b.owner instanceof Building o ? tops.get(o.block.id, 4f * hs) * 0.92f : 4f * hs, to = b.type.collidesAir && !b.type.collidesGround ? flyZ + 1.5f : b.aimTile != null ? 2f * hs : 2f * hs;
+                kind = bullet; float from = b.owner instanceof Unit u ? muzzle(b, u, 2f * hs) : b.owner instanceof Building o ? tops.get(o.block.id, 4f * hs) * 0.92f : 4f * hs, to = b.type.collidesAir && !b.type.collidesGround ? flyZ + 1.5f : b.aimTile != null ? 2f * hs : 2f * hs;
                 alt = Mathf.lerp(from, to, Mathf.clamp(b.fin())); if(b.type.scaleLife) alt += Mathf.slope(b.fin()) * 8f; puffs.flew(b, alt); shields.struck(b, alt); if(rays.shoot(b, from, to)) continue; shotFrom = from; shotTo = to; //곡사포는 포물선
             }else if(d instanceof Decal || d instanceof Puddle) alt = 0f;
             else if(d instanceof Fire) alt = 1.5f;
@@ -863,7 +868,7 @@ public class Scene{
     private float shotFrom, shotTo; //지금 다루는 총알이 나온 높이와 닿을 높이
     /** 총알의 그림을 광선이나 입체로 바꾼다. 남은 그림이 없으면 true */
     private boolean shot(Bullet b, float alt){
-        if(b.type instanceof mindustry.entities.bullet.SapBulletType t && beams.fire(b, cap.cmds, t.laserRegion, t.laserEndRegion, b.owner instanceof Unit u ? belly(u) : shotFrom, b.data instanceof Unit u ? belly(u) : b.data instanceof Building o ? surface(o.x, o.y) : 1f, false)) return true;
+        if(b.type instanceof mindustry.entities.bullet.SapBulletType t){ float from = b.owner instanceof Unit u ? muzzle(b, u, 1.2f * hs) : shotFrom, to = b.data instanceof Unit u ? belly(u) : b.data instanceof Building o ? surface(o.x, o.y) : 1f; if(beams.fire(b, cap.cmds, t.laserRegion, t.laserEndRegion, from, Mathf.lerp(to, from, Mathf.clamp(b.fin())), false)) return true; } //게임은 끝을 쏜 자리로 당기며 줄인다. 높이도 함께 당겨야 기울기가 그대로다
         if(b.type instanceof mindustry.entities.bullet.PointLaserBulletType t && beams.fire(b, cap.cmds, t.laser, t.laserEnd, shotFrom, b.owner instanceof mindustry.world.blocks.defense.turrets.Turret.TurretBuild q && q.target instanceof Unit u ? belly(u) : surface(b.aimX, b.aimY) + 0.3f, true)) return true;
         return bolts.take(b, cap.cmds, shotFrom, shotTo, alt);
     }
