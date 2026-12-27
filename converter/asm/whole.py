@@ -6,7 +6,7 @@ def own(n,e):
     """똑같은 그림을 함께 쓰는 이름들 가운데 이 유닛의 것(게임의 Entry.of와 같다)"""
     q=[t for t in kit.reg if kit.reg[t][1:6]==kit.reg[e][1:6] and (t==n or t.startswith(n+'-'))] if e in kit.reg else []; return e if e in q or not q else min(q,key=len)
 def rows(n):
-    L=[l.rstrip('\n').split('\t') for l in open(C+'/rest.tsv',encoding='utf-8')]; L=[a for a in L if a[0]=='draw' and a[1]==n]
+    L=[l.rstrip('\n').split('\t') for l in open(C+'/rest.tsv',encoding='utf-8')]; L=[a for a in L if a[0]=='draw' and a[1]==n and int(a[14],16)&0xffffff]      # 검은 호출은 비껴 그린 그림자라 크기를 잴 때도 뺀다
     if not L: raise SystemExit(f'{n}: rest.tsv에 없는 이름')
     name={e:own(n,e) for e in {a[4] for a in L}}
     return sorted([(float(a[2]),int(a[3]),name[a[4]],*map(float,a[5:13]),int(a[14],16),a[15]=='true') for a in L],key=lambda t:(t[0],t[1]))
