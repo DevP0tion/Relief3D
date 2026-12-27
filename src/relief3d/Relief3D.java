@@ -21,7 +21,7 @@ public class Relief3D extends Mod{
     public Scene scene;
     private final Capture mute = new Capture();
     private Batch vanilla;
-    private boolean failed;
+    private boolean failed, displays;
 
     public Relief3D(){
         self = this;
@@ -49,7 +49,7 @@ public class Relief3D extends Mod{
             Core.camera = cam; cam.heights = scene::pickHeight; cam.see = scene.see;
             if(mobile) new Palm(cam, scene.sprites).build();
         });
-        Events.on(WorldLoadEvent.class, e -> { if(scene != null) scene.reset(); });
+        Events.on(WorldLoadEvent.class, e -> { cam.fly = false; cam.pitch = Mathf.clamp(cam.pitch, 8f, 89f); if(scene != null) scene.reset(); }); //자유 비행은 새 맵으로 이어지지 않는다. 지난 맵의 자리에서 시작하게 된다
         Events.on(TileChangeEvent.class, e -> { if(scene != null) scene.dirty(e.tile); });
         Events.on(TileOverlayChangeEvent.class, e -> { if(scene != null){ scene.land.reset(); scene.land.spoil(e.tile); scene.paved(); } });
         Events.on(TileFloorChangeEvent.class, e -> { if(scene != null) { scene.pools.reset(); scene.land.reset(); scene.land.spoil(e.tile); scene.paved(); } });
@@ -60,7 +60,9 @@ public class Relief3D extends Mod{
             if(game && Core.input.keyTap(toggle)) Core.settings.put("r3d-on", !Core.settings.getBool("r3d-on", true));
             cam.on = state.isGame() && Core.settings.getBool("r3d-on", true) && !renderer.isCutscene();
             scene.sprites.on = cam.on && game && (scene.sprites.hold || Core.input.keyDown(sprites)); //글을 쓰는 중이거나 3D가 꺼져 있으면 아무 일도 하지 않는다
+            if(mobile && !cam.on && cam.fly) cam.toggleFly(); //휴대폰의 2D에서는 유닛이 카메라를 따라가므로 비행하던 자리로 날아가 버린다
             if(cam.on && game){
+                if(cam.fly && control.input.logicCutscene) cam.toggleFly(); //맵이 보여 주는 장면은 따라가기 시점에서만 보인다
                 if(Core.input.keyTap(flyKey)){ cam.toggleFly(); ui.showInfoToast(cam.fly ? "@r3d.fly" : "@r3d.follow", 4f); }
                 if(Core.input.keyTap(reset)) cam.home();
                 cam.control();
@@ -68,13 +70,14 @@ public class Relief3D extends Mod{
         });
         //바닐라 2D 그리기는 모으지도 그리지도 않고 넘긴다
         Events.run(Trigger.preDraw, () -> {
-            if(!cam.on || failed || scene == null) return;
+            if(!cam.on || failed || scene == null || disableUI) return; //disableUI: 게임이 맵 전체를 그림 파일로 찍는 중
             if(scene.sprites.on) try{ scene.sprites.gather(); }catch(Throwable t){ fail(t); return; }
-            vanilla = Core.batch; Core.batch = mute;
+            if(renderer.pixelate) renderer.pixelator.register(); //게임의 픽셀화는 그리는 도중에 제 화면을 닫는다. 그 차례가 건너뛰어지지 않게 먼저 닫는다
+            vanilla = Core.batch; Core.batch = mute; displays = renderer.drawDisplays; renderer.drawDisplays = false; //로직 디스플레이는 한 프레임에 한 번만 제 화면을 고친다. 건너뛰는 2D가 그 차례를 써 버리지 않게 한다
         });
         Events.run(Trigger.postDraw, () -> {
             if(vanilla == null) return;
-            Core.batch = vanilla; vanilla = null;
+            Core.batch = vanilla; vanilla = null; renderer.drawDisplays = displays;
             try{
                 if(scene.sprites.on) drain(); scene.render();
             }catch(Throwable t){ fail(t); }
@@ -85,8 +88,14 @@ public class Relief3D extends Mod{
     private static java.lang.reflect.Field sunken; static{ try{ sunken = FloorRenderer.class.getDeclaredField("underwaterDraw"); sunken.setAccessible(true); }catch(ReflectiveOperationException e){ sunken = null; } }
     private static void drain(){ if(sunken != null) try{ ((Seq<?>)sunken.get(renderer.blocks.floor)).clear(); }catch(IllegalAccessException e){} }
     /** 게임의 입력 처리기를 3D에 맞는 것으로 바꾼다. 휴대폰에서는 설정에서 키보드 조작을 켜고 끌 때마다 게임이 새로 만든다. */
-    private void hands(){ Class<?> c = control.input.getClass(); if(c == DesktopInput.class) control.setInput(new Input3D(cam)); else if(c == MobileInput.class) control.setInput(new Touch3D(cam)); }
-    private void fail(Throwable t){ failed = true; cam.on = scene.sprites.on = false; Log.err("Relief 3D 렌더링 오류. 2D로 돌아갑니다.", t); Core.app.post(() -> ui.showException("@r3d.broken", t)); }
+    private void hands(){ Class<?> c = control.input.getClass(); if(c == DesktopInput.class) control.setInput(mobile ? new Input3D(cam) : new Input3D.Mouse(cam)); else if(c == MobileInput.class) control.setInput(new Touch3D(cam)); }
+    /** 그리다 만 화면을 모두 닫고 게임의 화면으로 돌아간다 */
+    private static class Loose extends arc.graphics.gl.FrameBuffer{ static void close(){ while(currentBoundFramebuffer != null) currentBoundFramebuffer.endBind(); unbind(); } }
+    private void fail(Throwable t){
+        failed = true; cam.on = scene.sprites.on = false; if(mobile && cam.fly) cam.toggleFly(); Core.camera = cam; Loose.close(); Gl.viewport(0, 0, Core.graphics.getBackBufferWidth(), Core.graphics.getBackBufferHeight()); Core.gl30.glBindVertexArray(0);
+        for(int i : new int[]{Gl.depthTest, Gl.cullFace, Gl.scissorTest, Gl.polygonOffsetFill}) Gl.disable(i); Gl.depthMask(true); Gl.colorMask(true, true, true, true); Gl.activeTexture(Gl.texture0); Draw.reset(); Draw.blend();
+        Log.err("Relief 3D 렌더링 오류. 2D로 돌아갑니다.", t); Core.app.post(() -> ui.showException("@r3d.broken", t));
+    }
 
     void settings(){
         int see = Core.settings.getInt("r3d-see", 0); if(see > See.trace) Core.settings.put("r3d-see", see == 4 ? See.fade : See.none); //없어진 단계로 저장해 둔 값: 3 키로 납작하게, 4 비쳐 보기 + 키

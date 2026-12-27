@@ -10,7 +10,7 @@ vec3 bubble(vec2 p, float cell, float rate){
     if(r < 0.68) return vec3(0.0);
     vec2 o = (c + 0.5 + (vec2(hash(c + n + 0.3), hash(c - n + 9.1)) - 0.5) * 0.5) * cell; float R = cell * 0.24 * smoothstep(0.0, 0.75, f) * (0.5 + r * 0.5); vec2 d = p - o; float l = length(d);
     if(f < 0.88) return l < R ? vec3(d / max(sqrt(R * R - l * l), R * 0.22) , 1.0) : vec3(0.0);
-    float w = (f - 0.88) / 0.12, ring = exp(-pow((l - R * (1.0 + w)) * 5.0, 2.0)) * (1.0 - w); return vec3(d / max(l, 0.01) * ring * 0.8, 0.0);
+    float w = (f - 0.88) / 0.12, q = (l - R * (1.0 + w)) * 5.0, ring = exp(-q * q) * (1.0 - w); return vec3(d / max(l, 0.01) * ring * 0.8, 0.0);
 }
 float tex(vec2 u){ u = u * 128.0 - 0.5; vec2 i = floor(u), f = u - i; i = (i + 0.5) / 128.0; float d = 1.0 / 128.0; return mix(mix(texture2D(u_noise, i).r, texture2D(u_noise, i + vec2(d, 0.0)).r, f.x), mix(texture2D(u_noise, i + vec2(0.0, d)).r, texture2D(u_noise, i + vec2(d, d)).r, f.x), f.y); } //그림 보간의 계단을 피하려고 직접 섞는다
 float tarNoise(vec2 p){ float b = u_ticks / 8000.0; return (tex(p / 360.0 + b * vec2(-0.9, 0.8)) + tex(p / 360.0 + b * 1.1 * vec2(-0.8, -1.0))) * 0.5; }

@@ -65,17 +65,17 @@ public class Bolts{
 
     // ------------------------------------------------------------ 모으기
 
-    private static final int glow = 0, fire = 1, mist = 2, volt = 3; private Kit kit; private float from, to, life, grow, hx, hy, pitch, dim, far; private boolean lob, laser; private int id; //지금 다루는 총알: 두 끝의 높이, 수명, 나아가는 방향, 오르내리는 기울기, 뒤에 남는 것의 길이
-    private float alt(float time){ float f = Mathf.clamp(time / life); return Mathf.lerp(from, to, f) + (lob ? Mathf.slope(f) * 8f : 0f); }
+    private static final int glow = 0, fire = 1, mist = 2, volt = 3; private Kit kit; private float from, to, reach = 1f, life, grow, hx, hy, pitch, dim, far; private boolean lob, laser; private int id; //지금 다루는 총알: 두 끝의 높이, 닿는 때(수명에 대한 비율), 수명, 나아가는 방향, 오르내리는 기울기, 뒤에 남는 것의 길이
+    private float alt(float time){ float f = Mathf.clamp(time / life); return Mathf.lerp(from, to, Math.min(f / reach, 1f)) + (lob ? Mathf.slope(f) * 8f : 0f); }
 
     /** 총알 하나의 그림을 입체로 바꾸고, 다루지 못한 것만 남긴다. 남은 것이 없으면 true */
-    boolean take(Bullet b, Seq<Cmd> cs, float from, float to, float z){
+    boolean take(Bullet b, Seq<Cmd> cs, Scene.Path path, float z){
         if(!on || b.type instanceof FireBulletType) return false; //불덩이는 Puffs가 맡는다
-        this.from = from; this.to = to; life = Math.max(b.lifetime, 0.01f); lob = b.type.scaleLife; laser = b.type instanceof LaserBoltBulletType; id = b.id; float r = b.rotation(), v = b.vel.len(); hx = Mathf.cosDeg(r); hy = Mathf.sinDeg(r); pitch = v < 0.2f ? 0f : Mathf.clamp((alt(b.time + 1f) - alt(b.time - 1f)) / 2f / v, -0.9f, 0.9f); dim = sc.see.thin(b.x, b.y); kit = Kit.of(b.type); far = kit.smoke + kit.flame + kit.tracer > 0f ? Math.min(v * 7f + 10f, 60f) : 0f;
+        from = path.from; to = path.to; reach = path.at; life = Math.max(b.lifetime, 0.01f); lob = b.type.scaleLife; laser = b.type instanceof LaserBoltBulletType; id = b.id; float r = b.rotation(), v = b.vel.len(); hx = Mathf.cosDeg(r); hy = Mathf.sinDeg(r); pitch = v < 0.2f ? 0f : Mathf.clamp((alt(b.time + 1f) - alt(b.time - 1f)) / 2f / v, -0.9f, 0.9f); dim = sc.see.thin(b.x, b.y); kit = Kit.of(b.type); far = kit.smoke + kit.flame + kit.tracer > 0f ? Math.min(v * 7f + 10f, 60f) : 0f;
         if(b.type instanceof LiquidBulletType){
             for(int i = 0; i < cs.size; i++){ Cmd c = cs.items[i]; c.e = c.rect ? sc.lib.find(c) : null; if(c.e == null || !c.e.name.equals("circle")) continue; float q = Math.abs(c.w) / 2f, l = q * (1.05f + Math.min(v * 0.08f, 0.45f)); if(kit.smoke > 0f) wake(b, v, l * 2.6f, q * 0.95f, mist, tint(c.color, 0.55f, kit.smoke)); add(c.x, c.y, z, q * 0.92f, hx, hy, pitch, l, q * 0.92f, 0f, 0f, drop, c.color, c.color, false); cs.remove(i--); }
         }
-        int had = n; sweep(cs, b.x, b.y, z, v, b.time); if(n > had && v > 0.6f && b.time > 0.5f && !(b.type instanceof LiquidBulletType)) tail(b, had * inst, v); return cs.isEmpty();
+        int had = n; sweep(cs, b.x, b.y, z, v, b.trail == null ? -1f : b.time); if(n > had && v > 0.6f && b.time > 0.5f && !(b.type instanceof LiquidBulletType)) tail(b, had * inst, v); return cs.isEmpty();
     }
     /** 재료와 쓰임에 따라 뒤에 남는 것: 불을 머금은 탄은 불꼬리, 미사일은 분사 불꽃, 포탄은 연기, 빠른 탄은 예광 꼬리 */
     private void tail(Bullet b, int i, float v){
@@ -88,12 +88,12 @@ public class Bolts{
     private void wake(Bullet b, float v, float l, float w, int kind, float color){
         l = Math.min(l, b.time * v); if(l < 0.2f) return; start(kind); for(int k = 0; k < 5; k++){ float f = k / 4f, s = l * (1f - f); point(b.x - hx * s, b.y - hy * s, alt(b.time - s / v), kind == mist ? w * (1.7f - 0.9f * f) : kind == fire ? w * (0.45f + 0.75f * f) : w * (0.2f + 0.8f * f), f, color); } end();
     }
-    private final Kit beam = new Kit(Kit.energy, 1f), splash = new Kit(Kit.water, 0f);
+    private final Kit beam = new Kit(Kit.energy, 1f), soot = new Kit(Kit.oxide, 0f), splash = new Kit(Kit.water, 0f);
     /** 게임의 효과 가운데 총알의 일부인 것(번개, 레일건, 사그라지는 꼬리) */
     boolean take(EffectState s, Seq<Cmd> cs, float z){
-        if(!on) return false; id = s.id; kit = beam; hx = Mathf.cosDeg(s.rotation); hy = Mathf.sinDeg(s.rotation); pitch = far = 0f; lob = laser = false; from = to = z; life = 1f; dim = sc.see.thin(s.x, s.y);
+        if(!on) return false; id = s.id; kit = beam; hx = Mathf.cosDeg(s.rotation); hy = Mathf.sinDeg(s.rotation); pitch = far = 0f; lob = laser = false; from = to = z; reach = life = 1f; dim = sc.see.thin(s.x, s.y);
         if(s.effect == Fx.lightning && s.data instanceof Seq<?> q){ bolt(s, q, z); return true; }
-        if(s.effect == Fx.trailFade && s.data instanceof Trail){ sweep(cs, s.x, s.y, z, 1f, 0f); return cs.isEmpty(); }
+        if(s.effect == Fx.trailFade && s.data instanceof Trail){ if(Kit.dull(s.color, s.rotation)) kit = soot; sweep(cs, s.x, s.y, z, 1f, 0f); return cs.isEmpty(); }
         if(s.effect == Fx.hitLiquid || s.effect == Fx.shootLiquid){ kit = splash; kit.mat = s.color.rgb888() == Liquids.cryofluid.color.rgb888() ? Kit.cryo : Puffs.heat(s.color.toFloatBits()) > 0.6f ? Kit.slag : s.color.sum() < 0.9f ? Kit.oil : Kit.water; kit.glow = kit.mat == Kit.slag ? 1f : 0f; for(int i = 0; i < cs.size; i++){ Cmd c = cs.items[i]; c.e = c.rect ? sc.lib.find(c) : null; if(c.e == null || !c.e.name.equals("circle")) continue; float q = Math.abs(c.w) / 2f, d = Mathf.dst(c.x, c.y, s.x, s.y), up = Mathf.slope(s.fin()) * (1.5f + d * 0.3f); if(q > 0.03f) add(c.x, c.y, Math.max(z + up, q), q, hx, hy, 0f, q, q, 0f, 0f, drop, c.color, c.color, true); cs.remove(i--); } return cs.isEmpty(); } //튀는 물방울: 바닥에서 조금 솟았다 떨어진다
         if(rails.contains(s.effect)){ sweep(cs, s.x, s.y, z, 1f, -1f); return cs.isEmpty(); } return false;
     }
@@ -105,8 +105,8 @@ public class Bolts{
             Cmd c = cs.items[i], d = i + 1 < cs.size ? cs.items[i + 1] : null; if(Scene.alpha(c.color) <= 0.004f) continue; boolean plain = Scene.plain(c); float[] q = c.q;
             if(!c.rect && plain){
                 if(q[12] == q[18] && q[13] == q[19]){ if(cone(q, c.color, z)) continue; }
-                else if(time >= 0f){ //꼬리(레일건 효과의 고리는 Waves에 남긴다): 이어진 네모들의 앞뒤 변 가운데가 지나온 자리다
-                    int m = i + 1; while(m < cs.size && !cs.items[m].rect && Scene.plain(cs.items[m]) && cs.items[m].color == c.color && cs.items[m].layer == c.layer && !(cs.items[m].q[12] == cs.items[m].q[18] && cs.items[m].q[13] == cs.items[m].q[19])) m++;
+                else if(time >= 0f){ //꼬리(꼬리가 없는 총알이 그린 다각형은 그대로 두고, 레일건 효과의 고리는 Waves에 남긴다): 이어진 네모들의 앞뒤 변 가운데가 지나온 자리다
+                    int m = i + 1; while(m < cs.size && !cs.items[m].rect && Scene.plain(cs.items[m]) && cs.items[m].color == c.color && cs.items[m].layer == c.layer && !(cs.items[m].q[12] == cs.items[m].q[18] && cs.items[m].q[13] == cs.items[m].q[19]) && Mathf.dst(cs.items[m].q[0], cs.items[m].q[1], cs.items[m - 1].q[18], cs.items[m - 1].q[19]) < 0.05f) m++; //앞 네모의 끝 변에서 이어지는 것까지
                     trail(cs, i, m, x, y, z, v, time); i = m - 1; continue;
                 }
             }else if(c.rect && plain && Math.max(Math.abs(c.w), Math.abs(c.h)) > Math.min(Math.abs(c.w), Math.abs(c.h)) * 1.3f){ //레이저탄의 두 줄

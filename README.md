@@ -86,6 +86,7 @@ To report a slow scene, press F3 (on Android, turn on **Speed meter** in the set
 - Things that other mods draw directly on the screen are not visible in 3D. Press F9 to see them in 2D.
 - Blocks and units added by other mods have no model of their own. Blocks appear as boxes with the original sprite on top, units as flat sprites.
 - Items on very distant conveyors may move in small jumps.
+- Weather (rain, snow, sandstorms) and ores inside walls are not visible in 3D. Press F9 to see them in 2D.
 
 ## How the models were made
 

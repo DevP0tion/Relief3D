@@ -94,7 +94,7 @@ public class Sprites extends SpriteBatch{
 
     /** 입체일 때와 똑같이 남는 것: 물에 들어간 유닛 둘레의 물결, 화면을 향해 서는 이름표와 지도 표식. Scene.gather()에서 건물과 유닛 대신 부른다. */
     void rest(){
-        for(Unit u : Groups.unit) if(!u.type.flying && u.elevation <= 0.01f && !(u instanceof Legsc) && cam.cam.frustum.containsSphere(u.x, u.y, 0f, u.hitSize * 2f + 12f) && sc.pools.depthAt(world.tileWorld(u.x, u.y)) > 0f) sc.rings.add(u.x, u.y, u.hitSize * 0.42f, Mathf.clamp(0.35f + u.vel.len() * 0.6f, 0.35f, 1f));
+        for(Unit u : Groups.unit) if(!u.type.flying && u.elevation <= 0.01f && !(u instanceof Legsc) && !u.inFogTo(player.team()) && cam.cam.frustum.containsSphere(u.x, u.y, 0f, u.hitSize * 2f + 12f) && sc.pools.depthAt(world.tileWorld(u.x, u.y)) > 0f) sc.rings.add(u.x, u.y, u.hitSize * 0.42f, Mathf.clamp(0.35f + u.vel.len() * 0.6f, 0.35f, 1f));
         for(Player p : Groups.player){ sc.cap.begin(); p.draw(); Draw.reset(); sc.resolve(Scene.effect, null, p, p.x, p.y, 0f, 1f, -1); }
         float k = 4f / renderer.getDisplayScale(); for(var m : state.markers.worldMarkers) sc.marker(m, k); state.rules.objectives.eachRunning(o -> { for(var m : o.markers) if(m.world != -1) sc.marker(m, k); });
     }

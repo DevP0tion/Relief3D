@@ -1,11 +1,13 @@
 package relief3d;
 
 import arc.*;
+import arc.func.*;
 import arc.graphics.*;
 import arc.graphics.g3d.*;
 import arc.math.*;
 import arc.math.geom.*;
 import arc.util.*;
+import mindustry.gen.*;
 
 import static mindustry.Vars.*;
 
@@ -71,6 +73,14 @@ public class Cam3D extends Camera{
         float t = (z - a.z) / b.z; out.set(a.x + b.x * t, a.y + b.y * t); return t > 0f && t < 1e6f;
     }
 
+    Unit pin; //화면에서 두드린 나는 유닛. 두드린 것을 다루는 동안에는 어디를 물어도 이 유닛의 자리로 답한다
+    private final Rect body = new Rect(); private final Vec2 at = new Vec2();
+    /** 떠 있는 유닛은 보이는 자리에서 고른다. 게임은 가리킨 땅에서 찾으므로 그 뒤의 땅을 짚게 된다. grow: 몸 둘레의 여유 */
+    public Unit flying(float grow, Boolf<Unit> ok){
+        Scene scene = Relief3D.self.scene; if(!on || scene.sprites.on) return null; Unit best = null; float near = Float.MAX_VALUE;
+        for(Unit u : Groups.unit){ if(u.elevation < 0.1f || !under(u.elevation * scene.flyZ + 1.2f * scene.hs, at)) continue; u.hitbox(body); float d = Mathf.dst2(at.x, at.y, u.x, u.y); if(d < near && body.grow(grow).contains(at) && ok.get(u)){ near = d; best = u; } } return best;
+    }
+
     public void control(){
         if(!on) return;
         boolean typing = Core.scene.hasField() || Core.scene.hasDialog() || ui.chatfrag.shown();
@@ -92,7 +102,7 @@ public class Cam3D extends Camera{
 
     /** 화면 좌표를 바닥(또는 가리키는 블록 위) 좌표로. */
     @Override public Vec2 unproject(Vec2 s, float vx, float vy, float vw, float vh){
-        if(!on) return super.unproject(s, vx, vy, vw, vh);
+        if(!on) return super.unproject(s, vx, vy, vw, vh); if(pin != null) return s.set(pin.x, pin.y);
         //바닐라 InputHandler.tileX/tileY는 (마우스x, 0), (0, 마우스y)로 축을 하나씩 묻는다. 2D에서는 같은 답이지만 3D에서는 달라지므로 실제 마우스 위치로 되돌린다
         float rx = Core.input.mouseX(), ry = Core.input.mouseY();
         if(!Float.isNaN(tapX)){ if(s.y == 0f && s.x == tapX) s.y = tapY; else if(s.x == 0f && s.y == tapY) s.x = tapX; }

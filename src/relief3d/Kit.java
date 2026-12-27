@@ -1,5 +1,6 @@
 package relief3d;
 
+import arc.graphics.*;
 import arc.struct.*;
 import mindustry.content.*;
 import mindustry.entities.bullet.*;
@@ -17,7 +18,11 @@ final class Kit{
     Kit(int mat, float glow){ this.mat = mat; this.glow = glow; }
 
     private static ObjectMap<BulletType, Kit> all;
-    static Kit of(BulletType t){ if(all == null) fill(); Kit k = all.get(t); if(k == null) all.put(t, k = trait(t, -1)); return k; }
+    static Kit of(BulletType t){ if(all == null) fill(); Kit k = all.get(t); if(k == null) put(t, k = trait(t, -1)); return k; }
+    /** 빛나지 않는 꼬리(흑연, 산화물)의 색과 굵기. 총알이 사라진 뒤에 남는 꼬리 효과에는 이 둘밖에 적혀 있지 않다 */
+    private static final ObjectSet<String> matte = new ObjectSet<>();
+    static boolean dull(Color c, float width){ return matte.contains(c.rgba() + " " + width); }
+    private static void put(BulletType t, Kit k){ all.put(t, k); if(t.trailLength > 0 && (k.mat == oxide || k.mat == graphite)) matte.add(t.trailColor.rgba() + " " + t.trailWidth); }
 
     private static void fill(){
         all = new ObjectMap<>();
@@ -26,7 +31,7 @@ final class Kit{
         }
         for(UnitType u : new UnitType[]{UnitTypes.stell, UnitTypes.precept, UnitTypes.vanquish, UnitTypes.conquer}) for(Weapon w : u.weapons) mark(w.bullet, hard); //에르키아 전차의 철갑탄
     }
-    private static void mark(BulletType t, int mat){ if(t == null || all.containsKey(t)) return; Kit k = trait(t, mat); all.put(t, k); mark(t.fragBullet, k.mat); mark(t.intervalBullet, k.mat); for(BulletType s : t.spawnBullets) mark(s, k.mat); if(t.spawnUnit != null) for(Weapon w : t.spawnUnit.weapons) mark(w.bullet, k.mat); } //함께 쏘는 탄과, 유닛으로 날아가는 미사일의 폭발과 파편까지
+    private static void mark(BulletType t, int mat){ if(t == null || all.containsKey(t)) return; Kit k = trait(t, mat); put(t, k); mark(t.fragBullet, k.mat); mark(t.intervalBullet, k.mat); for(BulletType s : t.spawnBullets) mark(s, k.mat); if(t.spawnUnit != null) for(Weapon w : t.spawnUnit.weapons) mark(w.bullet, k.mat); } //함께 쏘는 탄과, 유닛으로 날아가는 미사일의 폭발과 파편까지
 
     private static int item(Item i){
         return i == Items.graphite || i == Items.coal ? graphite : i == Items.silicon ? silicon : i == Items.thorium ? thorium : i == Items.pyratite ? pyratite : i == Items.blastCompound ? blast : i == Items.plastanium ? plastanium : i == Items.metaglass ? glass : i == Items.scrap ? scrap : i == Items.surgeAlloy ? surge : i == Items.beryllium || i == Items.tungsten || i == Items.carbide || i == Items.titanium ? hard : i == Items.oxide ? oxide : i == Items.phaseFabric ? energy : i == Items.copper || i == Items.lead ? jacket : -1;

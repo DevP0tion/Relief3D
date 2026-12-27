@@ -31,7 +31,7 @@ public class Cliffs{
     /** 자연 벽만 잇는다. 금속 벽, 나무, 덤불, 결정은 원래 모양을 지킨다. */
     public static boolean natural(Block b){
         if(!(b instanceof StaticWall) || b instanceof StaticTree) return false; String n = b.name;
-        return !(n.contains("metal") || n.contains("shrub") || n.contains("diamond") || n.contains("graphitic") || n.contains("pine"));
+        return !(n.contains("metal") || n.contains("shrub") || n.contains("diamond") || n.contains("graphitic") || n.contains("pine") || n.startsWith("colored-"));
     }
     static int kindOf(Block b){ String n = b.name; return n.contains("ice") ? 3 : n.contains("snow") ? 2 : n.contains("salt") ? 5 : n.contains("spore") || n.contains("arkyic") ? 4 : n.contains("sand") || n.contains("dune") || n.contains("dirt") || n.contains("regolith") ? 1 : 0; }
 

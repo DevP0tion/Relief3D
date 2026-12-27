@@ -14,10 +14,24 @@ import static mindustry.Vars.*;
 /** 화면이 돌아가 있어도 W가 화면 위쪽이 되고, 기울어 있어도 유닛이 가리킨 땅을 향하게 한 입력 처리기. 나머지는 바닐라와 같다. */
 public class Input3D extends DesktopInput{
     final Cam3D cam;
-    private final Vec2 move = new Vec2(), aim = new Vec2(), low = new Vec2(), high = new Vec2(), at = new Vec2();
+    private final Vec2 move = new Vec2(), aim = new Vec2(), low = new Vec2(), high = new Vec2(), at = new Vec2(), was = new Vec2();
     private long pickHold, pickTap, dropHold, dropTap;
 
     public Input3D(Cam3D cam){ this.cam = cam; }
+
+    /** PC에서 쓰는 것. 휴대폰용 게임은 빌드하면서 이 메서드들을 고쳐 쓸 수 없게 묶을 수 있으므로, 휴대폰에서 읽지 않는 클래스에 따로 둔다. */
+    static class Mouse extends Input3D{
+        Mouse(Cam3D cam){ super(cam); }
+        @Override public Unit selectedUnit(){ Unit u = cam.flying(6f, q -> q.team == player.team() && q.isAI() && q.playerControllable()); return u != null ? u : super.selectedUnit(); }
+        @Override public Unit selectedCommandUnit(float x, float y){ Unit u = cam.flying(4f, q -> q.team == player.team() && q.isCommandable()); return u != null ? u : super.selectedCommandUnit(x, y); }
+        @Override public Unit selectedEnemyUnit(float x, float y){ Unit u = cam.flying(4f, q -> q.team != player.team() && !q.inFogTo(player.team())); return u != null ? u : super.selectedEnemyUnit(x, y); }
+    }
+
+    /** 유닛을 따라가지 않을 때(멈춤, 죽음, 카메라 분리, 화면 밀기) 게임은 카메라를 땅의 방향으로 민다. 화면이 돌아가 있으면 그만큼 돌린다. */
+    @Override public void update(){
+        was.set(cam.position); super.update(); if(!cam.on || cam.fly || cam.yaw == 0f || locked() || ui.chatfrag.shown() || Core.scene.hasField() || Core.scene.hasDialog() || !(panning || player.dead() || state.isPaused() || Core.settings.getBool("detach-camera"))) return;
+        move.set(cam.position).sub(was); if(move.len() <= (Core.input.keyDown(Binding.boost) ? panBoostSpeed : panSpeed) * Time.delta * 2.5f) cam.position.set(was).add(move.rotate(-cam.yaw)); //그보다 멀리 옮긴 것은 부대나 핑으로 건너뛴 것이다
+    }
 
     /** 겨누는 땅 위의 자리. 마우스가 떠 있는 적의 모습 위나 앞질러 쏠 만한 둘레에 있으면 그 뒤로 비치는 땅이 아니라 적이 나는 높이에서 가리킨 자리다. 공중을 쏘지 못하는 유닛과 포탑은 늘 땅을 겨눈다. */
     private void aim(Unit unit){

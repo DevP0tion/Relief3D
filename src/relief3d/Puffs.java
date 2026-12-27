@@ -82,14 +82,16 @@ public class Puffs{
     public void mark(){ from = n; }
     public void thin(float m){ for(int i = from * inst + 16; i < n * inst; i += inst) a[i] = Scene.fade(a[i], m); }
 
-    private FloatSeq flying = new FloatSeq(), flown = new FloatSeq(); private IntFloatMap born = new IntFloatMap(), kept = new IntFloatMap(); private int age; //이번과 지난 프레임에 날던 총알(번호, x, y, 높이, 빠르기, 곡사 여부), 이펙트마다 정해 둔 높이
-    void flew(Bullet b, float alt){ if(!on) return; flying.add(b.id, b.x, b.y, alt); flying.add(b.vel.len(), b.type.scaleLife ? 1f : 0f); }
+    private FloatSeq flying = new FloatSeq(), flown = new FloatSeq(); private IntFloatMap born = new IntFloatMap(), kept = new IntFloatMap(); private int age; //이번과 지난 프레임에 날던 총알(번호, x, y, 높이, 빠르기, 1 곡사포탄 0 그 밖의 총알 -1 꼬리를 끄는 유닛), 이펙트마다 정해 둔 높이
+    void flew(int id, float x, float y, float alt, float speed, float kind){ if(!on) return; flying.add(id, x, y, alt); flying.add(speed, kind); }
+    float nearZ; /** 바로 앞 프레임에 이 자리를 날던 총알의 번호와 그 높이(nearZ). 없으면 -1 */
+    int near(float x, float y){ int id = -1; float best = 1e9f; for(int i = 0; i < flown.size; i += 6){ float[] f = flown.items; if(f[i + 5] < 0f) continue; float d = Mathf.dst(f[i + 1], f[i + 2], x, y); if(d < best && d < 3f + f[i + 4] * Time.delta * 1.5f){ best = d; id = (int)f[i]; nearZ = f[i + 3]; } } return id; }
     /** 이펙트가 놓일 높이. 게임에는 높이가 없으므로 총알이 남긴 것(꼬리 연기, 맞거나 터진 자리)은 그 총알이 날던 높이, 포구에서 나온 것은 총알이 나오는 높이에 맞춘다. 처음 볼 때 정하고 사라질 때까지 지킨다. */
     float height(EffectState s, float alt){
         if(!on || s.data instanceof Unit || PuffKind.of(s.effect) == null && s.effect != mindustry.content.Fx.trailFade) return alt; float z = born.get(s.id, Float.NaN); if(!Float.isNaN(z)) return z; z = kept.get(s.id, Float.NaN);
         if(Float.isNaN(z)){
             z = alt; float best = 1e9f; if(PuffKind.shot(s.effect)){ float co = Mathf.cosDeg(s.rotation), si = Mathf.sinDeg(s.rotation); for(float k = 0f; k < 40f; k += 4f){ Tile q = mindustry.Vars.world.tileWorld(s.x - co * k, s.y - si * k); if(q != null && q.build instanceof mindustry.world.blocks.defense.turrets.Turret.TurretBuild t){ z = sc.tops.get(t.block.id, 4f * sc.hs) * 0.92f; break; } } }
-            else for(FloatSeq l : new FloatSeq[]{flying, flown}) for(int i = 0; i < l.size; i += 6){ float[] f = l.items; float d = Mathf.dst(f[i + 1], f[i + 2], s.x, s.y); if(d < best && d < 3f + f[i + 4] * Time.delta * (l == flying ? 0.5f : 1.5f)){ best = d; z = f[i + 5] > 0f && PuffKind.of(s.effect) != PuffKind.trail && f[i + 3] < sc.flyZ ? alt : Math.max(alt, f[i + 3]); } }
+            else for(FloatSeq l : new FloatSeq[]{flying, flown}) for(int i = 0; i < l.size; i += 6){ float[] f = l.items; if(f[i + 5] < 0f && s.effect != mindustry.content.Fx.trailFade) continue; float d = Mathf.dst(f[i + 1], f[i + 2], s.x, s.y); if(d < best && d < 3f + f[i + 4] * Time.delta * (l == flying ? 0.5f : 1.5f)){ best = d; z = s.effect == mindustry.content.Fx.trailFade ? f[i + 3] : f[i + 5] > 0f && PuffKind.of(s.effect) != PuffKind.trail && f[i + 3] < sc.flyZ ? alt : Math.max(alt, f[i + 3]); } }
         }
         born.put(s.id, z); return z;
     }

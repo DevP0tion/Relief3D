@@ -118,7 +118,7 @@ public class Scene{
     }
 
     public void reset(){
-        cw = world.width() / chunk + 1; ch = world.height() / chunk + 1; chunks = new Chunk[cw * ch]; for(int i = 0; i < chunks.length; i++) chunks[i] = new Chunk(i % cw, i / cw); news.clear(); news.addAll(chunks); arms = new float[0]; wings = new float[0]; supports.clear(); rims.clear(); beams.learn(); pools.reset(); land.renew(); cliffs.reset(); near.size = 0f; paved();
+        cw = world.width() / chunk + 1; ch = world.height() / chunk + 1; chunks = new Chunk[cw * ch]; for(int i = 0; i < chunks.length; i++) chunks[i] = new Chunk(i % cw, i / cw); news.clear(); news.addAll(chunks); arms = new float[0]; wings = new float[0]; supports.clear(); rims.clear(); paths.clear(); older.clear(); beams.learn(); pools.reset(); land.renew(); cliffs.reset(); near.size = 0f; paved();
         if(vast != null){ vast.dispose(); vast = null; }
     }
     /** 땅 그림을 새로 그리게 한다. */
@@ -470,7 +470,7 @@ public class Scene{
                 continue;
             }
             //같은 크기·위치의 덧그림(팀 색, 액체, 발열, 출력 방향 표식)은 아래 메시 표면에 입힌다. 본체는 90도 회전 대칭이라 돌려 그린 표식도 맞는다
-            if(c.rect && solid && !(inside && hull.asm && c.blend == Blending.additive && !Float.isNaN(fluidTop))){
+            if(c.rect && solid && !(screen && e == null) && !(inside && hull.asm && c.blend == Blending.additive && !Float.isNaN(fluidTop))){
                 Placed on = null;
                 for(int i = stack.size - 1; i >= 0; i--){ Placed p = stack.items[i]; if(same(p, c, e)){ on = p; break; } }
                 if(on != null){
@@ -495,8 +495,9 @@ public class Scene{
         }
         if(yard != null) fence(yard, yardCmd, film);
         if(kind == build && block != null && heights && !tops.containsKey(block.id)) arc.util.Log.info("TOP @ @ @", block.name, topZ, block.size);
-        if(kind == build && block != null && id >= 0 && block.hasPower && !rims.containsKey(id)) rim(id, block, cx, cy);
-        if(kind == build && block != null){ tops.put(block.id, topZ); if(!Float.isNaN(pane)) paneZ.put(block.id, pane); }
+        if(kind != build || block == null || id < 0) return; //짓는 중인 건물(id가 -1)의 높이는 다 지은 것의 높이가 아니다
+        if(block.hasPower && !rims.containsKey(id)) rim(id, block, cx, cy);
+        { tops.put(block.id, topZ); if(!Float.isNaN(pane)) paneZ.put(block.id, pane); }
     }
 
     /** 궤도 띠: 곧게 편 띠 메시를 고리로 말고, 유닛이 달린 만큼 돌린다. 높이는 몸체와 같은 배율을 쓴다. */
@@ -757,7 +758,7 @@ public class Scene{
     float airVeil, sunk;
 
     void gather(){
-        airVeil = state.rules.lighting && renderer.drawLight || state.rules.fog ? 1f : 0f;
+        airVeil = state.rules.lighting && renderer.drawLight || state.rules.fog ? 1f : 0f; if(++pathAge > 240){ pathAge = 0; IntMap<Path> m = older; older = paths; paths = m; m.clear(); }
         for(Group g : opaque) g.data.clear(); for(Group g : clear) g.data.clear(); for(Group g : drapes) g.data.clear();
         for(Group g : panes) g.data.clear(); panes.clear(); fluids.clear(); puffs.clear(); waves.clear(); shields.clear(); beams.clear(); rays.clear(); bolts.clear(); cones.clear(); spans.clear(); see.clear();
         opaque.clear(); clear.clear(); drapes.clear(); sheets.clear(); sheetUsed = 0; rings.clear(); pools.gather(cam, tx0, ty0, tx1, ty1, lodDist, fog, split ? near : null); land.gather(cam, tx0, ty0, tx1, ty1, fineLand ? Core.settings.getInt("r3d-grass", 30) * 8f : -1f); if(cliffy) cliffs.gather(cam, tx0, ty0, tx1, ty1, fog);
@@ -798,11 +799,11 @@ public class Scene{
             int kind = effect; float alt = 4f; int id = -1;
             if(d instanceof Unit u){
                 kind = unit; alt = u.type.flying || u.elevation > 0.01f ? u.elevation * flyZ : 0f; id = 1 << 20 | u.type.id;
+                if(u.type.trailLength > 0) puffs.flew(u.id, x, y, alt, u.vel.len(), -1f); //사라진 뒤에 남는 꼬리의 높이
                 if(!cam.cam.frustum.containsSphere(x, y, alt, arm)) continue;
-                if(alt < 0.5f && !(u instanceof Legsc)){ float dp = pools.depthAt(world.tileWorld(x, y)); if(dp > 0f){ boolean boat = u.type.naval; if(!u.type.hovering) alt = boat ? 0.3f : -Math.min(dp * 0.35f, 0.8f); rings.add(x, y, u.hitSize * 0.42f, Mathf.clamp(0.35f + u.vel.len() * 0.6f, 0.35f, 1f)); } }
+                if(alt < 0.5f && !(u instanceof Legsc)){ float dp = pools.depthAt(world.tileWorld(x, y)); if(dp > 0f){ boolean boat = u.type.naval; if(!u.type.hovering) alt = boat ? 0.3f : -Math.min(dp * 0.35f, 0.8f); if(!u.inFogTo(pteam)) rings.add(x, y, u.hitSize * 0.42f, Mathf.clamp(0.35f + u.vel.len() * 0.6f, 0.35f, 1f)); } }
             }else if(d instanceof Bullet b){
-                kind = bullet; float from = b.owner instanceof Unit u ? 2f * hs + u.elevation * flyZ : b.owner instanceof Building o ? tops.get(o.block.id, 4f * hs) * 0.92f : 4f * hs, to = b.type.collidesAir && !b.type.collidesGround ? flyZ + 1.5f : b.aimTile != null ? 2f * hs : 2f * hs;
-                alt = Mathf.lerp(from, to, Mathf.clamp(b.fin())); if(b.type.scaleLife) alt += Mathf.slope(b.fin()) * 8f; puffs.flew(b, alt); shields.struck(b, alt); if(rays.shoot(b, from, to)) continue; shotFrom = from; shotTo = to; //곡사포는 포물선
+                kind = bullet; Path q = path(b); alt = Mathf.lerp(q.from, q.to, Mathf.clamp(b.fin() / q.at)); if(b.type.scaleLife) alt += Mathf.slope(b.fin()) * 8f; if(!b.type.underwater) puffs.flew(b.id, b.x, b.y, alt, b.vel.len(), b.type.scaleLife ? 1f : 0f); shields.struck(b, alt); if(rays.shoot(b, q.from, q.to)) continue; shot = q; //곡사포는 포물선
             }else if(d instanceof Decal || d instanceof Puddle) alt = 0f;
             else if(d instanceof Fire) alt = 1.5f;
             else if(d instanceof EffectState s) alt = puffs.height(s, s.data instanceof Unit u ? 2f * hs + u.elevation * flyZ : s.data instanceof mindustry.type.UnitType t && t.flying ? flyZ : surface(x, y));
@@ -810,12 +811,13 @@ public class Scene{
             if(d instanceof Puddle p){ puddle(p); continue; }
             soaked = d instanceof Bullet b && b.type.underwater; //어뢰: 게임은 물을 그리면서 함께 그린다. 수면 아래의 제 깊이에 둔다
             float well = d instanceof EffectState ? beams.face(x, y) : Float.NaN; if(!Float.isNaN(well)) alt = well;
-            if(soaked){ Bullet b = (Bullet)d; float dp = pools.depthAt(world.tileWorld(x, y)); alt = dp > 0f ? -0.35f - Math.min(dp * 0.35f, 1.1f) : 0.3f; cap.begin(); b.type.draw(b); b.type.drawLight(b); Draw.reset(); }else{ cap.begin(); d.draw(); Draw.reset(); if(kind == bullet ? shot((Bullet)d, alt) : d instanceof EffectState s && bolts.take(s, cap.cmds, alt)) continue; }
+            if(soaked){ Bullet b = (Bullet)d; float dp = pools.depthAt(world.tileWorld(x, y)); alt = dp > 0f ? -0.35f - Math.min(dp * 0.35f, 1.1f) : 0.3f; puffs.flew(b.id, b.x, b.y, alt, b.vel.len(), 0f); cap.begin(); b.type.draw(b); b.type.drawLight(b); Draw.reset(); }else{ cap.begin(); d.draw(); Draw.reset(); if(kind == bullet ? shot((Bullet)d, alt) : d instanceof EffectState s && bolts.take(s, cap.cmds, alt)) continue; }
             if(!Float.isNaN(well)){ cap.shift(beams.shiftX, beams.shiftY); x += beams.shiftX; y += beams.shiftY; }
             if(d instanceof Unit u) see.begin(u, alt); resolve(kind, null, d, x, y, alt, kind == unit ? hs : 1f, id); see.end();
         }
         soaked = false; drapes.addAll(films); //팀 색 같은 덧그림까지 덮도록 맨 나중에 입힌다
         //건설 예정, 선택 표시 등
+        cap.begin(); renderer.blocks.drawDestroyed(); Draw.reset(); resolve(overlay, null, null, cam.focus.x, cam.focus.y, 0f, hs, -1); //부서진 건물의 자리
         cap.begin(); renderer.overlays.drawBottom(); Draw.reset(); control.input.drawCommanded(); Draw.reset(); Draw.z(Layer.overlayUI); renderer.overlays.drawTop(); Draw.reset();
         float ms = 4f / renderer.getDisplayScale();
         resolve(overlay, null, null, cam.focus.x, cam.focus.y, 0f, hs, -1);
@@ -823,12 +825,22 @@ public class Scene{
         state.rules.objectives.eachRunning(o -> { for(var m : o.markers) if(m.world != -1) marker(m, ms); });
     }
 
-    private float shotFrom, shotTo; //지금 다루는 총알이 나온 높이와 닿을 높이
+    /** 총알이 지나는 높이. from: 나온 높이, to: 닿는 높이, at: 거기에 닿는 때(수명에 대한 비율). 쏜 것이 죽거나 움직여도, 겨누던 것이 바뀌어도 날던 길은 그대로이므로 처음 볼 때 정한다 */
+    static class Path{ float from, to, at = 1f; }
+    private IntMap<Path> paths = new IntMap<>(), older = new IntMap<>(); private int pathAge; private Path shot;
+    private Path known(int id){ Path q = paths.get(id); return q != null ? q : older.get(id); }
+    private Path path(Bullet b){
+        boolean held = b.type.speed <= 0.01f && b.aimX != -1f; Path q = held ? null : known(b.id); boolean seen = q != null; if(!seen) q = new Path(); if(!held) paths.put(b.id, q); if(seen) return q; //held: 쏜 것에 붙어 있는 광선은 쏜 것을 따라 움직인다
+        float low = 2f * hs; q.from = b.owner instanceof Unit u ? low + u.elevation * flyZ : b.owner instanceof Building o ? tops.get(o.block.id, 4f * hs) * 0.92f : 4f * hs; q.to = b.type.collidesAir && !b.type.collidesGround ? flyZ + 1.5f : low;
+        if(b.aimX == -1f && b.aimY == -1f){ int o = puffs.near(b.x, b.y); if(o >= 0){ q.from = puffs.nearZ; Path p = known(o); if(p != null && p.to > low + flyZ * 0.4f && b.type.collidesAir) q.to = q.from; } return q; } //터진 총알이 낳은 것: 어미가 터진 높이에서 나온다. 공중에서 터졌으면 그 높이로 퍼진다
+        if(!b.type.collidesAir || b.type.scaleLife && b.type.collidesGround) return q; Unit t = b.owner instanceof mindustry.world.blocks.defense.turrets.Turret.TurretBuild o ? o.target instanceof Unit u ? u : null : world.buildWorld(b.aimX, b.aimY) != null ? null : Units.closestEnemy(b.team, b.aimX, b.aimY, 24f, u -> u.checkTarget(true, b.type.collidesGround));
+        if(t != null && t.isFlying()){ q.to = belly(t); q.at = Mathf.clamp((b.time + b.dst(t) / Math.max(b.vel.len(), 0.1f)) / Math.max(b.lifetime, 0.01f), 0.05f, 1f); } return q; //나는 유닛을 쏘면 그 몸을 지난다
+    }
     /** 총알의 그림을 광선이나 입체로 바꾼다. 남은 그림이 없으면 true */
     private boolean shot(Bullet b, float alt){
-        if(b.type instanceof mindustry.entities.bullet.SapBulletType t && beams.fire(b, cap.cmds, t.laserRegion, t.laserEndRegion, b.owner instanceof Unit u ? belly(u) : shotFrom, b.data instanceof Unit u ? belly(u) : b.data instanceof Building o ? surface(o.x, o.y) : 1f, false)) return true;
-        if(b.type instanceof mindustry.entities.bullet.PointLaserBulletType t && beams.fire(b, cap.cmds, t.laser, t.laserEnd, shotFrom, b.owner instanceof mindustry.world.blocks.defense.turrets.Turret.TurretBuild q && q.target instanceof Unit u ? belly(u) : surface(b.aimX, b.aimY) + 0.3f, true)) return true;
-        return bolts.take(b, cap.cmds, shotFrom, shotTo, alt);
+        if(b.type instanceof mindustry.entities.bullet.SapBulletType t && beams.fire(b, cap.cmds, t.laserRegion, t.laserEndRegion, b.owner instanceof Unit u ? belly(u) : shot.from, b.data instanceof Unit u ? belly(u) : b.data instanceof Building o ? surface(o.x, o.y) : 1f, false)) return true;
+        if(b.type instanceof mindustry.entities.bullet.PointLaserBulletType t && beams.fire(b, cap.cmds, t.laser, t.laserEnd, shot.from, b.owner instanceof mindustry.world.blocks.defense.turrets.Turret.TurretBuild q && q.target instanceof Unit u ? belly(u) : surface(b.aimX, b.aimY) + 0.3f, true)) return true;
+        return bolts.take(b, cap.cmds, shot, alt);
     }
 
     /** 맵 표식: 도형은 바닥에 두고 글자만 표식 위치에서 카메라를 향해 세운다. */
@@ -896,6 +908,7 @@ public class Scene{
     private void display(mindustry.world.blocks.logic.LogicDisplay.LogicDisplayBuild d){
         if(!renderer.drawDisplays || real == null || d.rootDisplay == null || d.rootDisplay.buffer != null && d.rootDisplay.commands.isEmpty()) return;
         Batch was = Core.batch; Core.batch = real; Draw.reset(); Draw.proj(flat); try{ d.draw(); Draw.flush(); }finally{ Draw.reset(); Draw.blend(); Core.batch = was; }
+        if(d.rootDisplay instanceof mindustry.world.blocks.logic.TileableLogicDisplay.TileableLogicDisplayBuild t) t.frameId = -1; //모을 때 한 번 더 그리게 한다
     }
 
     private int turn, ahead; private final Seq<Chunk> news = new Seq<>(); //news: 놓인 것이 바뀌어 다시 적어야 할 네모

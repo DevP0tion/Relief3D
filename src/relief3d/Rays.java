@@ -34,7 +34,7 @@ public class Rays{
     /** 레이저면 입체로 적고 true. from: 쏘는 자리의 높이, to: 끝의 높이. 포탑이 나는 유닛을 노리면 광선이 그 몸을 지나게 한다 */
     boolean shoot(Bullet b, float from, float to){
         if(!on) return false; float dx = Mathf.cosDeg(b.rotation()), dy = Mathf.sinDeg(b.rotation()); rise = Float.NaN;
-        if(b.owner instanceof Unit u) from = Math.max(from, sc.belly(u)); else if(b.owner instanceof Turret.TurretBuild t && t.target instanceof Unit u && u.isFlying()) rise = (sc.belly(u) - from) / Math.max(b.dst(u), 8f);
+        if(b.owner instanceof Unit u) from = Math.max(from, sc.belly(u)); else if(b.owner instanceof Turret.TurretBuild t && t.target instanceof Unit u && u.isFlying() && b.within(t, t.block.size * 8f)) rise = (sc.belly(u) - from) / Math.max(b.dst(u), 8f);
         if(b.type instanceof LaserBulletType t && t.colors.length > 0 && plain(t, LaserBulletType.class)){
             float len = b.fdata * Mathf.curve(b.fin(), 0f, 0.2f), f = t.lengthFalloff, r = t.width * f * b.fout() / 2f; int m = t.colors.length;
             Drawf.light(b.x, b.y, b.x + dx * len * 1.1f, b.y + dy * len * 1.1f, t.width * 1.4f * b.fout(), t.colors[0], 0.6f);
