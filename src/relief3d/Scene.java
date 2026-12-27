@@ -761,7 +761,7 @@ public class Scene{
         airVeil = state.rules.lighting && renderer.drawLight || state.rules.fog ? 1f : 0f; if(++pathAge > 240){ pathAge = 0; IntMap<Path> m = older; older = paths; paths = m; m.clear(); }
         for(Group g : opaque) g.data.clear(); for(Group g : clear) g.data.clear(); for(Group g : drapes) g.data.clear();
         for(Group g : panes) g.data.clear(); panes.clear(); fluids.clear(); puffs.clear(); waves.clear(); shields.clear(); beams.clear(); rays.clear(); bolts.clear(); cones.clear(); spans.clear(); see.clear();
-        opaque.clear(); clear.clear(); drapes.clear(); sheets.clear(); sheetUsed = 0; rings.clear(); pools.gather(cam, tx0, ty0, tx1, ty1, lodDist, fog, split ? near : null); land.gather(cam, tx0, ty0, tx1, ty1, fineLand ? Core.settings.getInt("r3d-grass", 30) * 8f : -1f); if(cliffy) cliffs.gather(cam, tx0, ty0, tx1, ty1, fog);
+        opaque.clear(); clear.clear(); drapes.clear(); sheets.clear(); sheetUsed = 0; rings.clear(); pools.gather(cam, tx0, ty0, tx1, ty1, lodDist, fog, split ? near : null); land.gather(cam, tx0, ty0, tx1, ty1, fineLand ? Core.settings.getInt("r3d-grass", 30) * 8f : -1f); cliffs.gather(cam, tx0, ty0, tx1, ty1, fog);
         Team pteam = player.team(); boolean lights = renderer.lights.enabled();
         //지형 벽(청크 캐시)
         long begun = Time.nanos(); for(int i = 0; i < chunks.length / 60 + 1; i++) chunks[turn = (turn + 1) % chunks.length].stale = true; //알림 없이 바뀐 칸도 1초 안에는 찾아낸다
@@ -967,6 +967,18 @@ public class Scene{
         Block b = t.block(); TextureRegion r = b.variants > 0 ? b.variantRegions[Mathf.randomSeed(t.pos(), 0, Math.max(0, b.variantRegions.length - 1))] : b.region; Draw.rect(r, t.drawx(), t.drawy());
     }
 
+    private Relief crestOf; private float crestX, crestY;
+    /** 잇지 않는 벽 한 칸의 모델을 찾는다. 이어서 crest(x, y)로 윗면의 높이를 묻는다 */
+    boolean crest(Tile t){
+        Batch was = Core.batch; Core.batch = cap; cap.begin(); t.block().drawBase(t); Draw.reset(); Core.batch = was; crestOf = null; if(cap.cmds.isEmpty()) return false; Cmd c = cap.cmds.first(); Reliefs.Entry e = c.rect ? lib.find(c) : null; if(e == null) return false;
+        crestOf = e.quadrant >= 0 ? e.large : e.relief; crestX = c.x; crestY = c.y; if(e.quadrant >= 0){ crestX += e.quadrant % 2 == 0 ? 4f : -4f; crestY += e.quadrant < 2 ? -4f : 4f; } return crestOf != null;
+    }
+    /** 벽 윗면의 높이(높이 배율 3배 기준). 알갱이가 앉을 자리 둘레를 함께 본다 */
+    float crest(float x, float y){
+        Relief r = crestOf; float a = 0f; for(int i = 0; i < 5; i++) a += r.at((x - crestX + (i < 4 ? Geometry.d4x(i) * 0.8f : 0f)) * 4f + r.w / 2f, r.h / 2f - (y - crestY + (i < 4 ? Geometry.d4y(i) * 0.8f : 0f)) * 4f) / 5f; float k = rel * 0.6f;
+        return tall * (r.fine() ? r.top * (1f - k) + a * k : 3.2f - (2f + r.top) * k + a * k);
+    }
+
     void cache(Chunk c, int cx, int cy){
         c.dirty = false; c.data.clear(); c.lod.clear();
         //잠시 이 청크만 그룹에 모은 뒤 옮겨 담는다
@@ -1035,7 +1047,7 @@ public class Scene{
     public void render(){
         long t0 = Time.nanos(); share = pace.share();
         float ohs = hs, owh = wallH; hs = Core.settings.getInt("r3d-height", 100) / 100f * tall; float orl = rel; rel = Core.settings.getInt("r3d-relief", 55) / 100f; wallH = Core.settings.getInt("r3d-wall", 100) / 100f;
-        boolean ocl = cliffy; cliffy = Core.settings.getInt("r3d-wallstyle", 1) == 1; fineLand = Core.settings.getBool("r3d-ground", true); land.prepare();
+        boolean ocl = cliffy; cliffy = Core.settings.getInt("r3d-wallstyle", 1) == 1; cliffs.sc = this; cliffs.join(cliffy, rel); fineLand = Core.settings.getBool("r3d-ground", true); land.prepare();
         if(ohs != hs || owh != wallH || ocl != cliffy || orl != rel){ for(Chunk c : chunks){ c.dirty = true; c.kept = null; } supports.clear(); tops.clear(); rims.clear(); pipeLow.clear(); paneZ.clear(); }
         flyZ = Core.settings.getInt("r3d-fly", 26); lodDist = Core.settings.getInt("r3d-lod", 45) * 8f; drawDist = Core.settings.getInt("r3d-dist", 90); cam.range = drawDist >= endless ? Mathf.len(world.unitWidth(), world.unitHeight()) * 1.45f : drawDist * tilesize; dot = 2f * 0.41421f / lines(); pixel = 0.7f * 2f * 0.41421f / Core.graphics.getHeight() * 360f / lodDist; //모델은 그리는 해상도를 낮춰도 화면 크기로 고른다. 작은 부속까지 사라지면 낮춘 것보다 더 거칠어 보인다
         if(chunks.length == 0) reset();
@@ -1055,7 +1067,7 @@ lap("시작");         Core.camera = flat; Draw.flush(); Draw.sort(false); pave(
         v2.set(toSun).scl(900f * wide).add(v1); sun.setToOrtho(-r, r, -r, r, 100f * wide, 1700f * wide).mul(tmpM.setToLookAt(v2, v1, v3.set(0, 1, 0))); upload(56f / r);
         Gl.disable(Gl.scissorTest); Gl.disable(Gl.cullFace);
 lap("올리기");         shadow.begin(); depthOn();
-        if(sh){ depth.bind(); depth.setUniformMatrix4("u_proj", sun.val); depth.setUniformi("u_tex", 0); depth.setUniformf("u_mode", 0f); least = (skip & 2) != 0 ? 0 : 1; casting = true; draw(depth, opaque, 0); see.shade(depth); casting = false; least = 0; if(cliffy && !cliffs.isEmpty()){ cliffs.depth.bind(); cliffs.depth.setUniformMatrix4("u_proj", sun.val); cliffs.depth.setUniformMatrix4("u_sun", sun.val); cliffs.depth.setUniformf("u_high", hs * wallH / tall); cliffs.draw(cliffs.depth, sun, 96f / r); } }
+        if(sh){ depth.bind(); depth.setUniformMatrix4("u_proj", sun.val); depth.setUniformi("u_tex", 0); depth.setUniformf("u_mode", 0f); least = (skip & 2) != 0 ? 0 : 1; casting = true; draw(depth, opaque, 0); see.shade(depth); casting = false; least = 0; if(!cliffs.isEmpty()){ cliffs.depth.bind(); cliffs.depth.setUniformMatrix4("u_proj", sun.val); cliffs.depth.setUniformMatrix4("u_sun", sun.val); cliffs.depth.setUniformf("u_high", hs * wallH / tall); cliffs.draw(cliffs.depth, sun, 96f / r); } }
  lap("그림자");
         int W = Core.graphics.getWidth(), H = Core.graphics.getHeight(), w = Math.max(Math.round(W * share), 2), h = Math.max(Math.round(H * share), 2), aa = Core.settings.getInt("r3d-smooth", 2), ss = aa == 3 ? 2 : 1; if(w * ss > 5200) ss = 1;
         boolean fresh = false; if(scene.getWidth() != w * ss || scene.getHeight() != h * ss){ scene.resize(w * ss, h * ss); scene.getTexture().setFilter(Texture.TextureFilter.linear); fresh = true; }
@@ -1067,7 +1079,7 @@ lap("올리기");         shadow.begin(); depthOn();
         //메시
         mesh.bind(); common(mesh); mesh.setUniformi("u_tex", 0); mesh.setUniformf("u_toSun", toSun.x, toSun.y, toSun.z);
         see.cover(true); mesh.setUniformf("u_mode", 0f); draw(mesh, opaque, 1); fineOn(0f); draw(fine, opaque, 2); lap("건물·유닛");
-        if(cliffy && !cliffs.isEmpty()){ Shader c = cliffs.shader; c.bind(); common(c); c.setUniformi("u_ground", 5); c.setUniformf("u_toSun", toSun.x, toSun.y, toSun.z); c.setUniformf("u_high", hs * wallH / tall); statTris += cliffs.draw(c, null, 0f); } see.cover(false); lap("절벽");
+        if(!cliffs.isEmpty()){ Shader c = cliffs.shader; c.bind(); common(c); c.setUniformi("u_ground", 5); c.setUniformf("u_toSun", toSun.x, toSun.y, toSun.z); c.setUniformf("u_high", hs * wallH / tall); statTris += cliffs.draw(c, null, 0f); } see.cover(false); lap("절벽");
         //바닥: 건물과 절벽을 먼저 그려, 가려진 바닥은 계산하지 않는다
         boolean up = land.raise(cam, fineLand); float ux = land.lift.x, uy = land.lift.y, uh = Ground.half; //k = -1: 구운 높이대로 솟은 카메라 둘레의 땅
         for(int k = up ? -1 : 0; k < (split ? 2 : 1); k++){ use(k <= 0 ? near : vast); groundS.bind(); common(groundS); groundS.setUniformi("u_tex", 0); land.lay(groundS, 11, fineLand); groundS.setUniformf("u_lift", land.aim.x, land.aim.y, Ground.wide, k < 0 ? land.raised : 0f); groundS.setUniformi("u_ground", 5); groundS.setUniformf("u_toSun", toSun.x, toSun.y, toSun.z); groundS.setUniformf("u_time", (Time.time / 60f) % 4096f); groundS.setUniformf("u_pools", pools.any ? 1f : 0f); if(pools.any){ pools.tone.bind(4); Gl.activeTexture(Gl.texture0); groundS.setUniformi("u_tone", 4); groundS.setUniformf("u_world", 1f / (world.width() * 8f), 1f / (world.height() * 8f)); }
@@ -1148,7 +1160,7 @@ lap("합치기");         msTotal = (Time.nanos() - t0) / 1e6f;
     boolean glow(int w, int h){
         glow.begin(Color.clear); Gl.enable(Gl.depthTest); Gl.depthFunc(Gl.lequal); Gl.enable(Gl.polygonOffsetFill); Gl.polygonOffset(-1f, -2f); //줄인 깊이는 반 점까지 어긋나므로 면의 기울기만큼 봐준다
         if((skip & 4) != 0){ depthOn(); Gl.disable(Gl.polygonOffsetFill);
-        Gl.colorMask(false, false, false, false); depth.bind(); depth.setUniformMatrix4("u_proj", cam.cam.combined.val); depth.setUniformi("u_tex", 0); depth.setUniformf("u_mode", 0f); draw(depth, opaque, 0); if(cliffy && !cliffs.isEmpty()){ cliffs.depth.bind(); cliffs.depth.setUniformMatrix4("u_proj", cam.cam.combined.val); cliffs.depth.setUniformMatrix4("u_sun", sun.val); cliffs.depth.setUniformf("u_high", hs * wallH / tall); cliffs.draw(cliffs.depth, null, 0f); } Gl.colorMask(true, true, true, true); }
+        Gl.colorMask(false, false, false, false); depth.bind(); depth.setUniformMatrix4("u_proj", cam.cam.combined.val); depth.setUniformi("u_tex", 0); depth.setUniformf("u_mode", 0f); draw(depth, opaque, 0); if(!cliffs.isEmpty()){ cliffs.depth.bind(); cliffs.depth.setUniformMatrix4("u_proj", cam.cam.combined.val); cliffs.depth.setUniformMatrix4("u_sun", sun.val); cliffs.depth.setUniformf("u_high", hs * wallH / tall); cliffs.draw(cliffs.depth, null, 0f); } Gl.colorMask(true, true, true, true); }
         Gl.enable(Gl.blend); Gl.depthMask(false);
         glowS.bind(); common(glowS); glowS.setUniformi("u_tex", 0); glowS.setUniformi("u_nrm", 1); glowS.setUniformf("u_mode", 1f); draw(glowS, drapes, 3);
         if(pools.glowing){ for(int k = split ? 1 : 0; k >= 0; k--){ if(pools.none(k)) continue; use(k == 0 ? near : vast); for(Shader q : new Shader[]{pools.plain, pools.surface}){ waterOn(q, 1f); Blending.additive.apply(); pools.draw(q, false, k); } } use(near); }

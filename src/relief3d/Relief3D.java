@@ -51,7 +51,7 @@ public class Relief3D extends Mod{
         });
         Events.on(WorldLoadEvent.class, e -> { cam.fly = false; cam.pitch = Mathf.clamp(cam.pitch, 8f, 89f); if(scene != null) scene.reset(); }); //자유 비행은 새 맵으로 이어지지 않는다. 지난 맵의 자리에서 시작하게 된다
         Events.on(TileChangeEvent.class, e -> { if(scene != null) scene.dirty(e.tile); });
-        Events.on(TileOverlayChangeEvent.class, e -> { if(scene != null){ scene.land.reset(); scene.land.spoil(e.tile); scene.paved(); } });
+        Events.on(TileOverlayChangeEvent.class, e -> { if(scene != null){ scene.land.reset(); scene.land.spoil(e.tile); scene.cliffs.dirty(e.tile.x, e.tile.y); scene.paved(); } });
         Events.on(TileFloorChangeEvent.class, e -> { if(scene != null) { scene.pools.reset(); scene.land.reset(); scene.land.spoil(e.tile); scene.paved(); } });
         Events.run(Trigger.update, () -> cam.wide = false); Events.run(Trigger.beforeGameUpdate, () -> cam.wide = true); Events.run(Trigger.afterGameUpdate, () -> cam.wide = false); Events.run(Trigger.postDraw, () -> cam.wide = true); //postDraw 뒤에는 서버가 보낸 효과가 만들어진다
         Events.run(Trigger.update, () -> {

@@ -156,8 +156,30 @@
 - 높이와 색은 카메라 둘레의 땅을 조각으로 나누어 한 프레임에 한 조각씩 미리 만들어 둡니다. 바닥이 바뀌면 그 조각만 다시 만듭니다. 그래픽 메모리를 PC에서 약 170MB, 휴대폰에서 약 43MB 씁니다(계산값).
 - 설정의 "바닥 재질 세부"를 끄면 원본 그림을 평평하게 깝니다.
 
+## 벽 속 광석
+
+벽에 박힌 광석은 알갱이마다 튀어나온 결정으로 세웁니다. 자리와 방향은 게임의 그림에서, 모양과 색과 광택은 그 원소를 캐는 실제 광물에서 가져옵니다.
+
+| 광석 | 본뜬 광물 | 색 | 결정 | 광택 |
+|---|---|---|---|---|
+| 베릴륨 | 녹주석(beryl) | 에메랄드빛 녹색 | 끝이 평평한 육각기둥 하나와 곁에 돋은 작은 기둥 둘. 세로로 옅은 줄 | 유리. 빛이 속으로 들어가 비친다. 굴절률 1.57~1.60에 맞춘 반사 5.3% |
+| 텅스텐 | 볼프라마이트(철망간중석) | 갈색이 도는 철흑색 | 납작하고 끝이 쐐기 같은 칼날 셋이 묶인 것. 세로로 뚜렷한 줄 | 준금속. 잰 반사율 16~19%를 그대로 쓴다 |
+| 토륨 | 토라이트(thorite) | 적갈색 | 짤막한 네모기둥에 낮은 피라미드. 곁에 작은 것 하나 | 수지처럼 둔하고, 겉에 갈색 풍화 얼룩. 굴절률 1.78~1.84에 맞춘 반사 8.5% |
+| 흑연 | 흑연 | 강철빛 회색 | 얇은 육각 판 일곱 장이 어긋나게 쌓인 것. 긴 알갱이는 두세 무더기 | 금속. 판의 넓은 면이 더 매끈하고 옆면에는 층이 보인다 |
+
+- 원본 값: 알갱이의 자리, 길이와 폭, 기울어진 방향(어두운 쪽이 뿌리, 밝은 쪽이 끝), 칸마다 고르는 그림. 색은 따르지 않으므로 토륨(원본은 분홍)과 텅스텐(원본은 밝은 회색)은 2D와 다르게 보입니다.
+- 정한 값: 튀어나온 높이는 알갱이 굵기(가장자리에서 가장 먼 거리)의 1.35배에 그림 0.8점을 더한 값입니다. 원본은 위에서 본 그림이라 높이를 알 수 없습니다.
+- 원본에 없는 요소: 결정의 모양, 곁의 작은 결정, 줄무늬, 풍화 얼룩, 잔 반짝임. 트인 쪽의 옆면에도 같은 알갱이를 한 번 더 박습니다. 윗면에만 있으면 옆에서 볼 때 광석이 있는지 알 수 없기 때문입니다.
+- 본뜰 광물을 정하지 않은 광석(다른 모드의 것)은 원본 색을 지키고, 그림의 윤곽을 옆면으로, 밝은 면과 어두운 면의 경계를 능선으로 세우고 금속 광택을 줍니다.
+- 이어진 절벽과 원래 모양의 벽 모두에 나옵니다. 절벽은 원본보다 가장자리가 물러나 있어, 가장자리에 걸친 알갱이는 안쪽으로 최대 2.4(0.3칸) 옮깁니다.
+- 멀리서는 녹주석, 볼프라마이트, 토라이트의 큰 결정만 그립니다.
+
 참고한 자료(방법만 참고했습니다):
 
+- [OpenPBR Surface](https://academysoftwarefoundation.github.io/OpenPBR/): 벽 속 광석의 금속 반사율(F82 틴트). 비스듬히 볼 때 금속의 색이 달라지는 것
+- [Physically Based Rendering in Filament](https://google.github.io/filament/Filament.md.html): 줄무늬를 따라 달라지는 하이라이트(비등방 GGX)와 비치는 방향
+- Handbook of Mineralogy의 [Beryl](http://www.handbookofmineralogy.org/pdfs/beryl.pdf), [Ferberite](http://www.handbookofmineralogy.org/pdfs/ferberite.pdf): 결정의 모양, 줄무늬의 방향, 굴절률, 잰 반사율
+- 위키백과의 [Beryl](https://en.wikipedia.org/wiki/Beryl), [Wolframite](https://en.wikipedia.org/wiki/Wolframite), [Thorite](https://en.wikipedia.org/wiki/Thorite), [Graphite](https://en.wikipedia.org/wiki/Graphite)와 위키미디어 공용의 표본 사진: 결정의 모양과 광택
 - [Aeolian Sand Ripples: Experimental Study of Fully Developed States](https://www.phys.ens.psl.eu/~foldingslidingstretchinglab/papers/A24_PhysRevLett_96_028001.pdf), [Blown by wind: nonlinear dynamics of aeolian sand ripples](https://www.sciencedirect.com/science/article/abs/pii/S0167278904001629): 모래 물결의 간격과 높이의 비, 등진 쪽이 더 가파른 모양
 - [Journey Sand Shader](https://www.alanzucconi.com/2019/10/08/journey-sand-shader-1/): 알갱이마다 다른 쪽을 보는 반짝임
 - [Voronoi edges](https://iquilezles.org/articles/voronoilines/), [Domain warping](https://iquilezles.org/articles/warp/): 돌과 소금의 갈라진 틈, 되풀이가 보이지 않게 비트는 법

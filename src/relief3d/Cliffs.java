@@ -2,6 +2,7 @@ package relief3d;
 
 import arc.*;
 import arc.graphics.*;
+import arc.graphics.g2d.TextureRegion;
 import arc.graphics.gl.*;
 import arc.math.*;
 import arc.math.geom.*;
@@ -35,9 +36,12 @@ public class Cliffs{
     }
     static int kindOf(Block b){ String n = b.name; return n.contains("ice") ? 3 : n.contains("snow") ? 2 : n.contains("salt") ? 5 : n.contains("spore") || n.contains("arkyic") ? 4 : n.contains("sand") || n.contains("dune") || n.contains("dirt") || n.contains("regolith") ? 1 : 0; }
 
+    static boolean joined = true; //자연 벽을 절벽으로 잇는지. 끄면 벽은 원래 모양이고 여기서는 박힌 광석만 만든다
+    void join(boolean on, float rel){ if(joined != on || Math.abs(rel - this.rel) > 0.001f){ joined = on; this.rel = rel; if(cw > 0) reset(); } } //rel: 윗면 굴곡의 몫. 원래 모양 벽의 높이가 바뀐다
+    private float rel; Scene sc;
     public void reset(){ for(Piece p : pieces) if(p != null){ if(p.buffer != 0) Gl.deleteBuffer(p.buffer); if(p.rough != 0) Gl.deleteBuffer(p.rough); } cw = world.width() / chunk + 1; ch = world.height() / chunk + 1; pieces = new Piece[cw * ch]; scan(); }
     public void dirty(int tx, int ty){
-        if(rock.length != world.width() * world.height()) return; boolean n = natural(world.rawTile(tx, ty).block()); if(rock[tx + ty * world.width()] == n) return; rock[tx + ty * world.width()] = n; summed = false;
+        if(rock.length != world.width() * world.height()) return; boolean n = joined && natural(world.rawTile(tx, ty).block()); if(rock[tx + ty * world.width()] == n && !(world.rawTile(tx, ty).block() instanceof StaticWall)) return; rock[tx + ty * world.width()] = n; summed = false;
         for(int dx = -4; dx <= 4; dx += 4) for(int dy = -4; dy <= 4; dy += 4){ int x = Math.floorDiv(tx + dx, chunk), y = Math.floorDiv(ty + dy, chunk); if(x >= 0 && y >= 0 && x < cw && y < ch && pieces[y * cw + x] != null) pieces[y * cw + x].dirty = pieces[y * cw + x].stale = true; }
     }
 
@@ -55,7 +59,7 @@ public class Cliffs{
         return sum[x1 + y1 * w] - sum[x0 + y1 * w] - sum[x1 + y0 * w] + sum[x0 + y0 * w];
     }
     private static void scan(){ summed = false; int w = world.width(), h = world.height(); rock = new boolean[w * h]; ObjectMap<Block, Boolean> known = new ObjectMap<>(); for(int i = 0; i < rock.length; i++) rock[i] = known.get(world.tiles.geti(i).block(), () -> false) || check(known, world.tiles.geti(i).block()); }
-    private static boolean check(ObjectMap<Block, Boolean> known, Block b){ boolean n = natural(b); known.put(b, n); return n; }
+    private static boolean check(ObjectMap<Block, Boolean> known, Block b){ boolean n = joined && natural(b); known.put(b, n); return n; }
     private static final float[] ex = new float[10], ey = new float[10];
     /** 벽이 덮은 정도(0..1). s: 번지는 폭(칸) */
     private static float cover(float tx, float ty, float s, int r){
@@ -122,7 +126,7 @@ return 12.0f + (f + g) * 3.1f + (noise(x * 0.14f + 3f, y * 0.14f) - 0.5f) * 3.4f
 
     private void build(Piece p, int cx, int cy, boolean far){
         long t = Time.nanos(); if(far) p.stale = false; else p.dirty = false; per = far ? 2 : 4; cell = 8f / per; rows = far ? 3 : 9; int x0 = cx * chunk, y0 = cy * chunk, x1 = Math.min(x0 + chunk, world.width()), y1 = Math.min(y0 + chunk, world.height()); boolean any = false;
-        for(int y = Math.max(y0 - 1, 0); y < Math.min(y1 + 1, world.height()) && !any; y++) for(int x = Math.max(x0 - 1, 0); x < Math.min(x1 + 1, world.width()); x++) if(solid(x, y)){ any = true; break; }
+        for(int y = Math.max(y0 - 1, 0); y < Math.min(y1 + 1, world.height()) && !any; y++) for(int x = Math.max(x0 - 1, 0); x < Math.min(x1 + 1, world.width()); x++) if(solid(x, y) || gems(x, y)){ any = true; break; }
         out.clear(); if(any){
             nx = (x1 - x0) * per; ny = (y1 - y0) * per; ox = x0 * 8f - 4f; oy = y0 * 8f - 4f; M = new float[(nx + 3) * (ny + 3)]; Z = new float[M.length]; if(hue.length < M.length){ hue = new float[M.length]; sort = new float[M.length]; tilt = new float[M.length]; tilted = new boolean[M.length]; } java.util.Arrays.fill(sort, -1f); java.util.Arrays.fill(tilted, false);
             float[] A = blur(0, 0.42f, 2), B = blur(1, 1.5f, 4), C = blur(2, 0.7f, 2);
@@ -134,6 +138,7 @@ return 12.0f + (f + g) * 3.1f + (noise(x * 0.14f + 3f, y * 0.14f) - 0.5f) * 3.4f
                 if(full){ quad(tx * per, ty * per, per); continue; }
                 for(int j = 0; j < per; j++) for(int i = 0; i < per; i++) square(tx * per + i, ty * per + j);
             }
+            rows = 9; for(int y = y0; y < y1; y++) for(int x = x0; x < x1; x++) if(gems(x, y)) stud(world.rawTile(x, y));
         }
         int n = out.size / stride, id = far ? p.rough : p.buffer; if(far) p.few = n; else p.count = n; spent += Time.nanos() - t; made++; if(n == 0) return; if(id == 0){ id = Gl.genBuffer(); if(far) p.rough = id; else p.buffer = id; }
         FloatBuffer b = Buffers.newFloatBuffer(out.size); b.put(out.items, 0, out.size); Gpu.flip(b); Gl.bindBuffer(Gl.arrayBuffer, id); Gl.bufferData(Gl.arrayBuffer, out.size * 4, b, Gl.staticDraw); Gl.bindBuffer(Gl.arrayBuffer, 0);
@@ -179,6 +184,42 @@ return 12.0f + (f + g) * 3.1f + (noise(x * 0.14f + 3f, y * 0.14f) - 0.5f) * 3.4f
         return c;
     }
 
+    // ---- 벽 속 광석
+
+    private static boolean gems(int x, int y){ Tile t = world.rawTile(x, y); return t.overlay().wallOre && t.block() instanceof StaticWall && !(t.block() instanceof StaticTree) && !whole(x, y); }
+    /** 칸에 놓인 광석 그림의 알갱이를 윗면의 제자리와, 트인 쪽의 옆면에 하나씩 박는다 */
+    private void stud(Tile t){
+        TextureRegion[] looks = t.overlay().variantRegions; if(looks == null || looks.length == 0) return; boolean cliff = solid(t.x, t.y); float x = t.worldx(), y = t.worldy(); if(!cliff && !sc.crest(t)) return;
+        ore = Ores.kind(t.overlay().itemDrop);
+        for(Ores.Gem g : Ores.of(looks[Mathf.randomSeed(t.pos(), 0, Math.max(0, looks.length - 1))], ore)){
+            float px = x + g.x, py = y + g.y, nx = 0f, ny = 0f, nz = 1f, z = 0f;
+            if(cliff){ if(mask(px, py) >= iso){ grad(px, py); for(int i = 0; i < 12 && mask(px + g2[0] * 0.8f, py + g2[1] * 0.8f) < iso; i++){ px -= g2[0] * 0.2f; py -= g2[1] * 0.2f; } z = top(px, py) + 0.35f; int n = Float.floatToRawIntBits(crown(px, py)); nx = (byte)n / 127f * 0.6f; ny = (byte)(n >> 8) / 127f * 0.6f; nz = (byte)(n >> 16) / 127f; }else z = Float.NaN; }else z = sc.crest(px, py); //가장자리에 걸친 것은 안쪽으로 조금 물린다
+            if(!Float.isNaN(z)) set(g, px, py, z, 1f, 0f, -nx / nz, 0f, 1f, -ny / nz, nx, ny, nz);
+            for(int d = 0; d < 4; d++){
+                int dx = Geometry.d4x(d), dy = Geometry.d4y(d); Tile o = world.tile(t.x + dx, t.y + dy); if(o == null || o.block() instanceof StaticWall) continue;
+                float ax = x - dy * g.x, ay = y + dx * g.x, gx = dx, gy = dy, k; if(!cliff){ set(g, ax + dx * 4f, ay + dy * 4f, 6f + g.y * 1.05f, -dy, dx, 0f, 0f, 0f, 1f, dx, dy, 0f); continue; }
+                k = 0f; while(k < 9f && mask(ax + dx * k, ay + dy * k) >= iso) k += 0.2f; if(k == 0f || k >= 9f) continue; ax += dx * k; ay += dy * k; z = top(ax, ay); float[][] c = column(ax, ay, z); gx = g2[0]; gy = g2[1];
+                float at = Mathf.clamp(0.52f - g.y / 9.5f, 0.1f, 0.9f) * rows; int r = Math.min((int)at, rows - 1); float[] a = c[r], b = c[r + 1]; k = at - r; int n = Float.floatToRawIntBits(b[3]); nx = (byte)n / 127f; ny = (byte)(n >> 8) / 127f; nz = (byte)(n >> 16) / 127f;
+                set(g, Mathf.lerp(a[0], b[0], k), Mathf.lerp(a[1], b[1], k), Mathf.lerp(a[2], b[2], k), -gy, gx, 0f, -gx * nz, -gy * nz, Mathf.len(nx, ny), nx, ny, nz);
+            }
+        }
+    }
+    private int ore; private final float[] at = new float[9];
+    /** 알갱이를 (x, y, z)에 놓는다. u: 그림의 오른쪽, v: 그림의 위쪽, n: 벽에서 나오는 쪽 */
+    private void set(Ores.Gem g, float x, float y, float z, float ux, float uy, float uz, float vx, float vy, float vz, float nx, float ny, float nz){
+        for(int t = 0; t < (per < 4 ? g.main : g.tones.length); t++){
+            for(int k = 0; k < 3; k++){ float a = g.points[t * 9 + k * 3], b = g.points[t * 9 + k * 3 + 1], c = g.points[t * 9 + k * 3 + 2]; at[k * 3] = x + ux * a + vx * b + nx * c; at[k * 3 + 1] = y + uy * a + vy * b + ny * c; at[k * 3 + 2] = Math.max(z + uz * a + vz * b + nz * c, 0f); }
+            float ax = at[3] - at[0], ay = at[4] - at[1], az = at[5] - at[2], bx = at[6] - at[0], by = at[7] - at[1], bz = at[8] - at[2], qx = ay * bz - az * by, qy = az * bx - ax * bz, qz = ax * by - ay * bx, l = 1f / Math.max(Mathf.sqrt(qx * qx + qy * qy + qz * qz), 1e-6f); qx *= l; qy *= l; qz *= l;
+            float bend = 0.42f, along = 0f; if(g.axes != null){ //결정축을 두 값으로 접어 한 자리에 담는다(팔면체 펼치기). 줄무늬가 이 축을 따라간다
+                float a = g.axes[t * 3], b = g.axes[t * 3 + 1], c = g.axes[t * 3 + 2], wx = ux * a + vx * b + nx * c, wy = uy * a + vy * b + ny * c, wz = uz * a + vz * b + nz * c, m = 1f / Math.max(Math.abs(wx) + Math.abs(wy) + Math.abs(wz), 1e-6f); if(wz < 0f) m = -m; along = Math.round((wx * m * 0.5f + 0.5f) * 255f) * 256f + Math.round((wy * m * 0.5f + 0.5f) * 255f); bend = 0.13f;
+            }
+            for(int k = 0; k < 3; k++){ //점마다 알갱이 가운데에서 바깥을 보는 쪽으로 조금 휘어, 한 면 안에서도 비치는 것이 달라진다
+                float a = g.points[t * 9 + k * 3], b = g.points[t * 9 + k * 3 + 1], c = g.points[t * 9 + k * 3 + 2], s = bend / Math.max(Mathf.sqrt(a * a + b * b + c * c), 0.2f), wx = qx * 0.72f + (ux * a + vx * b + nx * c) * s, wy = qy * 0.72f + (uy * a + vy * b + ny * c) * s, wz = qz * 0.72f + (uz * a + vz * b + nz * c) * s, m = 1f / Math.max(Mathf.sqrt(wx * wx + wy * wy + wz * wz), 1e-6f);
+                out.add(at[k * 3], at[k * 3 + 1], at[k * 3 + 2], pack(wx * m, wy * m, wz * m)); out.add(g.tones[t], 6f + ore, along, c);
+            }
+        }
+    }
+
     // ---- 그리기
 
     private Cam3D cam;
@@ -210,7 +251,7 @@ return 12.0f + (f + g) * 3.1f + (noise(x * 0.14f + 3f, y * 0.14f) - 0.5f) * 3.4f
         for(int i = 0; i < 16; i++) Gl.disableVertexAttribArray(i); for(int l : new int[]{a, b, c, d}) if(l >= 0){ Gl.enableVertexAttribArray(l); Core.gl30.glVertexAttribDivisor(l, 0); }
         for(Piece p : seen){
             if(sun != null){ float[] m = sun.val; if(Math.abs(m[Mat3D.M00] * p.x + m[Mat3D.M01] * p.y + m[Mat3D.M03]) > 1f + pad || Math.abs(m[Mat3D.M10] * p.x + m[Mat3D.M11] * p.y + m[Mat3D.M13]) > 1f + pad) continue; }
-            int cnt = p.far ? p.few : p.count; Gl.bindBuffer(Gl.arrayBuffer, p.far ? p.rough : p.buffer); int st = stride * 4; if(a >= 0) Gl.vertexAttribPointer(a, 3, Gl.floatV, false, st, 0); if(b >= 0) Gl.vertexAttribPointer(b, 3, 0x1400, true, st, 12); if(c >= 0) Gl.vertexAttribPointer(c, 4, Gl.unsignedByte, true, st, 16); if(d >= 0) Gl.vertexAttribPointer(d, 2, Gl.floatV, false, st, 20);
+            int cnt = p.far ? p.few : p.count; Gl.bindBuffer(Gl.arrayBuffer, p.far ? p.rough : p.buffer); int st = stride * 4; if(a >= 0) Gl.vertexAttribPointer(a, 3, Gl.floatV, false, st, 0); if(b >= 0) Gl.vertexAttribPointer(b, 3, 0x1400, true, st, 12); if(c >= 0) Gl.vertexAttribPointer(c, 4, Gl.unsignedByte, true, st, 16); if(d >= 0) Gl.vertexAttribPointer(d, 3, Gl.floatV, false, st, 20);
             Core.gl30.glDrawArraysInstanced(Gl.triangles, 0, cnt, 1); n += cnt / 3;
         }
         Gl.disable(Gl.cullFace); Gl.bindBuffer(Gl.arrayBuffer, 0); Core.gl30.glBindVertexArray(0); return n;
