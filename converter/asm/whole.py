@@ -8,7 +8,9 @@ def own(n,e):
 def rows(n):
     L=[l.rstrip('\n').split('\t') for l in open(C+'/rest.tsv',encoding='utf-8')]; L=[a for a in L if a[0]=='draw' and a[1]==n and int(a[14],16)&0xffffff]      # 검은 호출은 비껴 그린 그림자라 크기를 잴 때도 뺀다
     if not L: raise SystemExit(f'{n}: rest.tsv에 없는 이름')
-    name={e:own(n,e) for e in {a[4] for a in L}}
+    E={a[4] for a in L}; name={e:own(n,e) for e in E}
+    for e in E:      # 외곽선까지 그려진 무기(mega의 heal-weapon-mount)는 같은 그림을 쓰는 외곽선 이름으로 적혀 있을 수 있다
+        if '-outline' in e and e.replace('-outline','') not in E and e in kit.reg: name[e]=next((t for t in kit.reg if '-outline' not in t and kit.reg[t][1:6]==kit.reg[e][1:6]),name[e])
     return sorted([(float(a[2]),int(a[3]),name[a[4]],*map(float,a[5:13]),int(a[14],16),a[15]=='true') for a in L],key=lambda t:(t[0],t[1]))
 def comp(n,half,s=4,cell=True):
     """게임이 그린 호출을 2D로 겹친 원본"""
