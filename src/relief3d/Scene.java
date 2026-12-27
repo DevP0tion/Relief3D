@@ -221,7 +221,7 @@ public class Scene{
         for(int i = stack.size - 1; i >= 0; i--){
             Placed p = stack.items[i]; if(!p.r.head && !p.r.asm || p.r.bottom || p.w * c.w <= 0f || Math.abs(p.x - c.x) > 0.4f || Math.abs(p.y - c.y) > 0.4f || !(turn && p.r.w == p.r.h) && (Math.abs(p.m00 - c.m00) > 0.03f || Math.abs(p.m10 - c.m10) > 0.03f)) continue;
             Group g = drape(p.r, p.level == 4 ? 0 : p.level, c, e); if(g.clip == null){ float u = (c.u + c.u2) / 2f, v = (c.v + c.v2) / 2f, du = (c.u2 - c.u) / 2f * p.w / c.w, dv = (c.v2 - c.v) / 2f * p.h / c.h; g.clip = new float[]{Math.min(c.u, c.u2), Math.min(c.v, c.v2), Math.max(c.u, c.u2), Math.max(c.v, c.v2)}; g.tex = new TextureRegion(c.tex, u - du, v - dv, u + du, v + dv); }
-            float kx = p.w / (p.r.w * 0.25f), ky = p.h / (p.r.h * 0.25f); push(g.data, c.x, c.y, p.z0, p.zs, c.m00 * kx, c.m01 * ky, c.m10 * kx, c.m11 * ky, 0f, 0f, c.color, c.mix, p.foot); if(aloft) g.data.items[g.data.size - 1] = airVeil; any = true; if(e != null && p.r.unit && e.name.equals("power-cell")) tail(c, p); if(!p.r.asm || e != null && e.name.endsWith("-cell")) break; //팀 색 칸은 맨 위의 몸체에만
+            float kx = p.w / (p.r.w * 0.25f), ky = p.h / (p.r.h * 0.25f); push(g.data, c.x, c.y, p.z0, p.zs, c.m00 * kx, c.m01 * ky, c.m10 * kx, c.m11 * ky, 0f, 0f, c.color, c.mix, p.foot); if(aloft) g.data.items[g.data.size - 1] = airVeil; any = true; if(e != null && p.r.unit && e.name.endsWith("-cell")) tail(c, p); if(!p.r.asm || e != null && e.name.endsWith("-cell")) break; //팀 색 칸은 맨 위의 몸체에만
         }
         return any;
     }
@@ -490,8 +490,11 @@ public class Scene{
         if(kind == build && block != null){ tops.put(block.id, topZ); if(!Float.isNaN(pane)) paneZ.put(block.id, pane); }
     }
 
-    /** 몸체보다 긴 팀 색 칸(power-cell)의 밖으로 나온 끝: 몸체 속 높이에 눕혀, 몸체를 벗어난 곳만 보이게 한다 */
-    private void tail(Cmd c, Placed p){ boolean old = laid; laid = true; sheet(effect, c, p.z0 + 0.68f * p.r.peak * p.zs, 0f, c.x, c.y); laid = old; }
+    /** 팀 색 칸(-cell)이 몸체 밖으로 나온 끝(dagger, mace, nova 등): 몸체 뒤쪽 모서리의 높이에 눕혀, 몸체를 벗어난 곳만 보이게 한다 */
+    private void tail(Cmd c, Placed p){
+        float y = p.r.h - 2f, z = 0f; while(y > p.r.h / 2f && (z = p.r.at(p.r.w / 2f, y)) <= 0f) y -= 4f;
+        boolean old = laid; laid = true; sheet(effect, c, p.z0 + (z > 0f ? z : 0.68f * p.r.peak) * p.zs, 0f, c.x, c.y); laid = old;
+    }
     private float uz0, uz, usx, ufoot, cargoZ, cargoFit; private boolean aloft; private Unit cargo; private int cargoEnd = -1; //cargo: 건물이나 수송 유닛에 실린 유닛
     /** 유닛 부품이 서는 자리. 조립한 부품은 높이가 형태에 들어 있다(땅이나 떠 있는 높이에서 잰 값). 결과는 u로 시작하는 칸에 둔다 */
     private void stand(int kind, Cmd c, Relief r, boolean ghost, boolean legs, float alt, float T, float k, float part, int id, int n, Object owner, Relief hull, Seq<Cmd> cs){
