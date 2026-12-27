@@ -44,7 +44,7 @@ public class Scene{
         float ax, ay, size; final FrameBuffer floor, veil; final Pools.Basin basin; boolean dirty = true; int age;
         Plot(int detail, int cover, int liquid){ floor = new FrameBuffer(detail, detail); veil = new FrameBuffer(cover, cover); basin = new Pools.Basin(liquid); smooth(floor.getTexture()); }
         /** 멀거나 비스듬한 땅이 자글거리지 않게, 줄인 그림을 함께 두고 읽는다 */
-        private static void smooth(Texture t){ if(keen == 0) return; t.setFilter(Texture.TextureFilter.mipMapLinearLinear, Texture.TextureFilter.linear); t.bind(0); if(Core.graphics.supportsExtension("GL_EXT_texture_filter_anisotropic") || Core.graphics.supportsExtension("GL_ARB_texture_filter_anisotropic")) Gl.texParameterf(Gl.texture2d, 0x84FE, keen); Gl.generateMipmap(Gl.texture2d); }
+        static void smooth(Texture t){ if(keen == 0) return; t.setFilter(Texture.TextureFilter.mipMapLinearLinear, Texture.TextureFilter.linear); t.bind(0); if(Core.graphics.supportsExtension("GL_EXT_texture_filter_anisotropic") || Core.graphics.supportsExtension("GL_ARB_texture_filter_anisotropic")) Gl.texParameterf(Gl.texture2d, 0x84FE, keen); Gl.generateMipmap(Gl.texture2d); }
         void dispose(){ floor.dispose(); veil.dispose(); basin.dispose(); }
     }
     static final int keen = Integer.getInteger("r3d.aniso", 4); //비스듬한 땅을 몇 배까지 자세히 읽을지. 0이면 줄인 그림을 만들지 않는다(비교용)
@@ -100,7 +100,7 @@ public class Scene{
         depth = Gpu.shader(s.child("mesh.vert").readString(), s.child("depth.frag").readString());
         String sky = s.child("surface.glsl").readString(), rock = s.child("rock.glsl").readString(), earth = s.child("ground.glsl").readString(), stream = s.child("flow.glsl").readString();
         twins.add(s.child("ground.vert").readString(), common + sky + s.child("ground.frag").readString().replace("FLOW", stream).replace("GROUND", earth), x -> groundS = x);
-        land = new Ground(s.child("grass.vert").readString().replace("FLOW", stream), common + s.child("grass.frag").readString());
+        land = new Ground(s.child("grass.vert").readString().replace("FLOW", stream), common + s.child("grass.frag").readString(), s.child("quad.vert").readString(), s.child("lay.frag").readString().replace("FLOW", stream));
         cliffs = new Cliffs(s.child("cliff.vert").readString(), common + sky + s.child("cliff.frag").readString().replace("ROCK", rock), s.child("cliffdepth.frag").readString());
         twins.add(s.child("sheet.vert").readString(), common + s.child("sheet.frag").readString(), x -> sheetS = x);
         twins.add(s.child("mesh.vert").readString(), common + sky + s.child("fine.frag").readString().replace("ROCK", rock), x -> fine = x);
@@ -118,7 +118,7 @@ public class Scene{
     }
 
     public void reset(){
-        cw = world.width() / chunk + 1; ch = world.height() / chunk + 1; chunks = new Chunk[cw * ch]; for(int i = 0; i < chunks.length; i++) chunks[i] = new Chunk(i % cw, i / cw); news.clear(); news.addAll(chunks); arms = new float[0]; wings = new float[0]; supports.clear(); rims.clear(); beams.learn(); pools.reset(); land.reset(); cliffs.reset(); near.size = 0f; paved();
+        cw = world.width() / chunk + 1; ch = world.height() / chunk + 1; chunks = new Chunk[cw * ch]; for(int i = 0; i < chunks.length; i++) chunks[i] = new Chunk(i % cw, i / cw); news.clear(); news.addAll(chunks); arms = new float[0]; wings = new float[0]; supports.clear(); rims.clear(); beams.learn(); pools.reset(); land.renew(); cliffs.reset(); near.size = 0f; paved();
         if(vast != null){ vast.dispose(); vast = null; }
     }
     /** 땅 그림을 새로 그리게 한다. */
@@ -1030,7 +1030,7 @@ public class Scene{
         right.set(cam.dir).crs(cam.cam.up).nor(); up.set(right).crs(cam.dir).nor();
         Batch van = real = Core.batch; Camera prev = Core.camera;
         //바닥과 덮개(어둠, 안개, 조명)를 위에서 본 텍스처로
-lap("시작");         Core.camera = flat; Draw.flush(); Draw.sort(false); pave(near, 8); if(split) pave(vast, 45); lap("물가 번짐");
+lap("시작");         Core.camera = flat; Draw.flush(); Draw.sort(false); pave(near, 8); if(split) pave(vast, 45); lap("물가 번짐"); if(fineLand) land.tend(cam, dot, ground, flat); lap("바닥 굽기");
         //수집(바닐라 그리기 코드가 카메라 범위로 거르지 않도록 넓은 카메라 상태에서)
         look(area); Draw.proj(flat); Core.batch = cap; long t1 = Time.nanos(); boolean lively = renderer.animateShields; renderer.animateShields = false; //셰이더용 불투명 보호막 대신 선과 옅은 면으로
         try{ gather(); }finally{ Core.batch = van; renderer.animateShields = lively; }
@@ -1056,14 +1056,16 @@ lap("올리기");         shadow.begin(); depthOn();
         see.cover(true); mesh.setUniformf("u_mode", 0f); draw(mesh, opaque, 1); fineOn(0f); draw(fine, opaque, 2); lap("건물·유닛");
         if(cliffy && !cliffs.isEmpty()){ Shader c = cliffs.shader; c.bind(); common(c); c.setUniformi("u_ground", 5); c.setUniformf("u_toSun", toSun.x, toSun.y, toSun.z); c.setUniformf("u_high", hs * wallH / tall); statTris += cliffs.draw(c, null, 0f); } see.cover(false); lap("절벽");
         //바닥: 건물과 절벽을 먼저 그려, 가려진 바닥은 계산하지 않는다
-        for(int k = 0; k < (split ? 2 : 1); k++){ use(k == 0 ? near : vast); groundS.bind(); common(groundS); groundS.setUniformi("u_tex", 0); land.bind(groundS, 11, fineLand); groundS.setUniformi("u_ground", 5); groundS.setUniformf("u_toSun", toSun.x, toSun.y, toSun.z); groundS.setUniformf("u_time", (Time.time / 60f) % 4096f); groundS.setUniformf("u_pools", pools.any ? 1f : 0f); if(pools.any){ pools.tone.bind(4); Gl.activeTexture(Gl.texture0); groundS.setUniformi("u_tone", 4); groundS.setUniformf("u_world", 1f / (world.width() * 8f), 1f / (world.height() * 8f)); }
+        boolean up = land.raise(cam, fineLand); float ux = land.lift.x, uy = land.lift.y, uh = Ground.half; //k = -1: 구운 높이대로 솟은 카메라 둘레의 땅
+        for(int k = up ? -1 : 0; k < (split ? 2 : 1); k++){ use(k <= 0 ? near : vast); groundS.bind(); common(groundS); groundS.setUniformi("u_tex", 0); land.lay(groundS, 11, fineLand); groundS.setUniformf("u_lift", land.aim.x, land.aim.y, Ground.wide, k < 0 ? land.raised : 0f); groundS.setUniformi("u_ground", 5); groundS.setUniformf("u_toSun", toSun.x, toSun.y, toSun.z); groundS.setUniformf("u_time", (Time.time / 60f) % 4096f); groundS.setUniformf("u_pools", pools.any ? 1f : 0f); if(pools.any){ pools.tone.bind(4); Gl.activeTexture(Gl.texture0); groundS.setUniformi("u_tone", 4); groundS.setUniformf("u_world", 1f / (world.width() * 8f), 1f / (world.height() * 8f)); }
             groundS.setUniformf("u_land", -4f, -4f, world.unitWidth() - 4f, world.unitHeight() - 4f); plot.floor.getTexture().bind(0);
-            if(k == 0){ groundS.setUniformf("u_hole", 1f, 1f, 0f, 0f); groundS.setUniformf("u_low", 0f); groundS.setUniformf("u_rect", near.ax, near.ay, near.size, near.size); }
+            if(k < 0){ groundS.setUniformf("u_hole", 1f, 1f, 0f, 0f); groundS.setUniformf("u_low", 0f); statTris += land.raised(cam, groundS); continue; }
+            if(k == 0){ if(up) groundS.setUniformf("u_hole", ux - uh + 1f, uy - uh + 1f, ux + uh - 1f, uy + uh - 1f); else groundS.setUniformf("u_hole", 1f, 1f, 0f, 0f); groundS.setUniformf("u_low", 0f); groundS.setUniformf("u_rect", near.ax, near.ay, near.size, near.size); }
             else{ groundS.setUniformf("u_hole", near.ax + 1f, near.ay + 1f, near.ax + near.size - 1f, near.ay + near.size - 1f); groundS.setUniformf("u_low", 0.05f); groundS.setUniformf("u_rect", -fog, -fog, world.unitWidth() + fog * 2f, world.unitHeight() + fog * 2f); }
             ground.render(groundS, Gl.triangles, 0, 6);
         } lap("땅");
-        if(!pools.isEmpty()) for(int k = 0; k < (split ? 2 : 1); k++){ if(pools.none(k)) continue; use(k == 0 ? near : vast); poolOn(pools.bed); land.bind(pools.bed, 11, fineLand); plot.floor.getTexture().bind(0); plot.basin.pool.getTexture().bind(8); Gl.activeTexture(Gl.texture0); pools.bed.setUniformi("u_pool", 8); statTris += pools.draw(pools.bed, true, k); } use(near); lap("유체 바닥");
-        if(land.lawn()){ Shader g = land.shader; g.bind(); common(g); land.bind(g, 11, true); near.floor.getTexture().bind(0); g.setUniformi("u_tex", 0); g.setUniformf("u_cover", near.ax, near.ay, 1f / near.size, 0f); g.setUniformf("u_time", (Time.time / 60f) % 4096f); g.setUniformf("u_reach", Core.settings.getInt("r3d-grass", 30) * 8f); statTris += land.draw(); } lap("풀");
+        if(!pools.isEmpty()) for(int k = 0; k < (split ? 2 : 1); k++){ if(pools.none(k)) continue; use(k == 0 ? near : vast); poolOn(pools.bed); land.lay(pools.bed, 11, fineLand); plot.floor.getTexture().bind(0); plot.basin.pool.getTexture().bind(8); Gl.activeTexture(Gl.texture0); pools.bed.setUniformi("u_pool", 8); statTris += pools.draw(pools.bed, true, k); } use(near); lap("유체 바닥");
+        if(land.lawn()){ Shader g = land.shader; g.bind(); common(g); land.bind(g, 11, true); float reach = Core.settings.getInt("r3d-grass", 30) * 8f; boolean own = fineLand && land.ready.contains(cam.eye.x - reach, cam.eye.y - reach) && land.ready.contains(cam.eye.x + reach, cam.eye.y + reach); (own ? land.tint : near.floor).getTexture().bind(0); g.setUniformi("u_tex", 0); if(own) g.setUniformf("u_cover", 0f, 0f, 1f / land.span, 0f); else g.setUniformf("u_cover", near.ax, near.ay, 1f / near.size, 0f); g.setUniformf("u_time", (Time.time / 60f) % 4096f); g.setUniformf("u_reach", Core.settings.getInt("r3d-grass", 30) * 8f); g.setUniformf("u_sunk", land.aim.x, land.aim.y, Ground.wide, land.raised); statTris += land.draw(); } lap("풀");
         if(hazy){ back2.shrink(glow, hazeNew); if(ms) canvas.bind(); else scene.bind(); Meter.copied(); }
         Gl.enable(Gl.blend); Gl.depthMask(false); Blending.normal.apply();
         mesh.bind(); mesh.setUniformf("u_mode", 1f); draw(mesh, drapes, 1); fineOn(1f); draw(fine, drapes, 2); lap("덧그림");

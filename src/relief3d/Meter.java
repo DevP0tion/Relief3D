@@ -36,7 +36,7 @@ public class Meter{
     private static final String[][] plan = {
         {"game", "게임 계산", "game"},
         {"collect", "원본 호출", "calls", "시작", "begin", "수집", "gather", "올리기", "upload"},
-        {"layer", "바닥 그림", "image", "물가 번짐", "shore", "덮개", "veil"},
+        {"layer", "바닥 그림", "image", "바닥 굽기", "bake", "물가 번짐", "shore", "덮개", "veil"},
         {"shadow", "그림자", "shadow"},
         {"solid", "건물·유닛", "solid", "덧그림", "drape"},
         {"sprites", "스프라이트 보기", "sprites"},

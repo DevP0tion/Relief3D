@@ -145,6 +145,25 @@
 
 지을 자리를 미리 보여 줄 때는 꺼진 받침 사이에 옅은 다리를 놓습니다.
 
+## 바닥
+
+모래, 돌, 풀 등의 바닥은 원본 그림을 그대로 깔지 않고 현실의 바닥을 본떠 새로 만든 높이와 색을 입힙니다. 원본에서는 기준값만 가져옵니다.
+
+- 원본 값: 바탕색, 밝은 얼룩색과 어두운 얼룩색, 얼룩이 차지하는 비율, 모래 물결의 방향과 간격, 어느 칸이 어떤 바닥인지. 색은 게임의 그림에서 읽으므로 다른 모드의 바닥도 제 색으로 나옵니다.
+- 원본 그림 그대로: 광석, 증기 분출구, 자갈 같은 덧그림과 금속판. 무엇인지 알아볼 수 있어야 하기 때문입니다. 광석은 그 윤곽대로 솟습니다.
+- 새로 정한 모양: 모래(바람 물결), 흙(흙덩이와 박힌 돌), 풀, 눈(바람에 쏠린 눈), 얼음(금과 서리), 소금(다각형 소금판), 이끼(방석과 포자), 진흙(젖은 웅덩이), 달아오른 돌(식은 껍질과 속), 분화구, 돌. 돌은 이름에 따라 갈라진 암반, 기둥(현무암), 얇은 판(셰일, 탄소암), 자갈밭(데이사이트, 결정질암), 띠무늬(유문암, 아키사이트암, 베릴암)로 나뉩니다. 높이는 타일 한 칸 너비의 5% 안팎입니다.
+- 카메라 둘레 약 17칸은 실제로 솟은 면으로, 그 너머는 빛과 그늘로만 나타냅니다. 솟은 꼭대기가 원래 땅의 높이라서 건물과 유닛이 묻히지 않습니다.
+- 높이와 색은 카메라 둘레의 땅을 조각으로 나누어 한 프레임에 한 조각씩 미리 만들어 둡니다. 바닥이 바뀌면 그 조각만 다시 만듭니다. 그래픽 메모리를 PC에서 약 170MB, 휴대폰에서 약 43MB 씁니다(계산값).
+- 설정의 "바닥 재질 세부"를 끄면 원본 그림을 평평하게 깝니다.
+
+참고한 자료(방법만 참고했습니다):
+
+- [Aeolian Sand Ripples: Experimental Study of Fully Developed States](https://www.phys.ens.psl.eu/~foldingslidingstretchinglab/papers/A24_PhysRevLett_96_028001.pdf), [Blown by wind: nonlinear dynamics of aeolian sand ripples](https://www.sciencedirect.com/science/article/abs/pii/S0167278904001629): 모래 물결의 간격과 높이의 비, 등진 쪽이 더 가파른 모양
+- [Journey Sand Shader](https://www.alanzucconi.com/2019/10/08/journey-sand-shader-1/): 알갱이마다 다른 쪽을 보는 반짝임
+- [Voronoi edges](https://iquilezles.org/articles/voronoilines/), [Domain warping](https://iquilezles.org/articles/warp/): 돌과 소금의 갈라진 틈, 되풀이가 보이지 않게 비트는 법
+- [Setting Up a Detailed Snow Shader](https://80.lv/articles/setting-up-a-detailed-snow-shader-in-unreal-engine-5): 눈의 파인 곳이 푸르게 보이는 것
+- [Stochastic Texturing](https://medium.com/@jasonbooth_86226/stochastic-texturing-3c2e58d76a14): 바닥 사이의 경계를 높이로 섞는 법
+
 ## 표시 거리
 
 설정의 표시 거리는 40칸부터 600칸까지이고, 끝까지 올리면 맵 전체를 그립니다(흐려짐도 없어집니다). 기본값 90칸은 그대로입니다.

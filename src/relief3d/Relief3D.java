@@ -51,8 +51,8 @@ public class Relief3D extends Mod{
         });
         Events.on(WorldLoadEvent.class, e -> { if(scene != null) scene.reset(); });
         Events.on(TileChangeEvent.class, e -> { if(scene != null) scene.dirty(e.tile); });
-        Events.on(TileOverlayChangeEvent.class, e -> { if(scene != null) scene.paved(); });
-        Events.on(TileFloorChangeEvent.class, e -> { if(scene != null) { scene.pools.reset(); scene.land.reset(); scene.paved(); } });
+        Events.on(TileOverlayChangeEvent.class, e -> { if(scene != null){ scene.land.reset(); scene.land.spoil(e.tile); scene.paved(); } });
+        Events.on(TileFloorChangeEvent.class, e -> { if(scene != null) { scene.pools.reset(); scene.land.reset(); scene.land.spoil(e.tile); scene.paved(); } });
         Events.run(Trigger.update, () -> cam.wide = false); Events.run(Trigger.beforeGameUpdate, () -> cam.wide = true); Events.run(Trigger.afterGameUpdate, () -> cam.wide = false); Events.run(Trigger.postDraw, () -> cam.wide = true); //postDraw 뒤에는 서버가 보낸 효과가 만들어진다
         Events.run(Trigger.update, () -> {
             if(failed || scene == null) return; hands();
