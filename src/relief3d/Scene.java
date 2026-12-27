@@ -317,9 +317,10 @@ public class Scene{
     private int hullLast; //몸통을 그리는 호출의 번호
     /** 몸통까지 들어 있는 재해석 형태를 찾는다. 그보다 먼저 그리는 것은 속에 들어앉는다 */
     private Relief hull(int kind, Block block, Object owner, Seq<Cmd> cs){
-        Relief hull = null; hullLast = cargoEnd = -1; if(kind == bullet || kind == effect) fans(cs, owner);
+        Relief hull = null; boolean own = false; hullLast = cargoEnd = -1; if(kind == bullet || kind == effect) fans(cs, owner);
         for(int n = 0; n < cs.size; n++){
-            Cmd c = cs.items[n]; c.e = c.rect ? lib.find(c) : null; if(c.e != null && block != null) c.e = c.e.of(block.name); else if(c.e != null && owner instanceof Unit u) c.e = c.e.of(u.type.name); if(c.e != null && c.e.twins != null && (kind == unit || kind == build)){ Unit q = carried(owner); if(q != null) c.e = c.e.of(q.type.name); } Relief r = c.e == null || c.e.flat ? null : c.e.relief;
+            Cmd c = cs.items[n]; c.e = c.rect ? lib.find(c) : null; if(c.e != null && block != null) c.e = c.e.of(block.name); else if(c.e != null && owner instanceof Unit u) c.e = c.e.of(u.type.name); if(kind == unit && !own && c.e != null && c.e.name.startsWith(((Unit)owner).type.name) && !black(c.color)) own = true; //제 몸부터는 실은 유닛의 그림이 아니다
+            if(c.e != null && c.e.twins != null && (kind == unit && !own || kind == build)){ Unit q = carried(owner); if(q != null) c.e = c.e.of(q.type.name); } Relief r = c.e == null || c.e.flat ? null : c.e.relief;
             if(kind == build && block != null && r != null && r.solid && !r.hang && c.w > block.size * 6.4f && c.h > block.size * 6.4f && al(c) > 0.97f && (hull == null || hull == r || r.name.equals(block.name) || r.name.endsWith("-top"))){ hull = r; hullLast = n; }
         }
         stirred = false; if(hull != null && hull.asm){ boolean wet = false; for(int n = 0; n < hullLast; n++){ Cmd c = cs.items[n]; if(c.e != null && c.e.fluid || c.rect && c.blend != Blending.additive && (c.e == null || c.e.name.startsWith("fluid-")) && lib.fluid(c) > 0) wet = true; else if(wet && c.e != null && c.e.relief != null && !c.e.flat && c.blend != Blending.additive) stirred = true; } }

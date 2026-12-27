@@ -66,7 +66,7 @@ public class Reliefs{
             Relief g = byName.remove(k), f = byName.get(k.substring(0, k.length() - 2)); if(f == null || !f.solid) continue;
             Relief[] q = g.quarters(); f.side = f.quarters(); f.gateIn = q[2]; f.gateOut = q[0]; f.floor = g.at(6f, g.h / 2f); //왼쪽은 어느 건물이나 들어오는 문이다. 오른쪽은 벽인 건물이 있다
         }
-        for(Relief r : byName.values()) if(r.whole && r.name.endsWith("-treads")){ Relief b = byName.get(r.name.substring(0, r.name.length() - 7)); r.unit = b != null && b.unit; } //궤도는 몸체와 같은 바닥에 선다
+        for(Relief r : byName.values()) if(r.whole && r.name.endsWith("-treads")){ Relief b = byName.get(r.name.substring(0, r.name.length() - 7)); r.unit = b != null && b.unit; if(r.unit) r.edge = 0f; } //궤도는 몸체와 같은 바닥에 선다
         for(Relief r : panes){ Relief f = byName.get(r.name.substring(0, r.name.length() - 6)); if(f != null) f.glass = r; }
         cap(); //먼 거리용 단순 메시. 꼭지를 자른 받침은 단순 메시도 같은 높이에서 자른다
         for(var e : few){ Relief r = byName.get(e.key); if(r == null) continue; if(r.fine()) r.steps(e.value); for(Relief q : capped.values()) if(q.name.equals(r.name)) q.steps(e.value.lid(q.cutAt)); }
