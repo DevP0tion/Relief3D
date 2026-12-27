@@ -14,7 +14,7 @@ import fine as F, shape as G
 from relief import oklab
 from test3d import get,reg
 UP,PX=F.UP,F.PX; TX=UP*PX
-LINE=np.array([[0x40,0x40,0x49],[0x2d,0x2f,0x39],[0x4a,0x4b,0x53]])      # 게임이 둘러 주는 외곽선 색
+LINE=np.array([[0x40,0x40,0x49],[0x2d,0x2f,0x39],[0x4a,0x4b,0x53],[0x56,0x56,0x66],[0x54,0x54,0x64]])      # 게임이 둘러 주는 외곽선 색
 CONF=json.load(open('heads.json')); SPEC=CONF['parts']; ROOM={}      # 부품: (블록, 밑면, 윗면)
 def sides(p):
     """표에 적힌 이름 하나가 가리키는 그림들. 좌우 짝은 한 이름으로 적는다"""
@@ -327,6 +327,7 @@ def store(n):
     """부품 하나와 그 짝을 cache/에 쓴다"""
     r=build(n); tri,t1,t2,o,zt=r; g=window(n,r); W=o.m.shape[1]; D=ROOM[n][2]-ROOM[n][1]; out=[]; k=D/3/float(tri[...,2].max()); tri=tri.copy(); tri[...,2]*=k; zt=zt*k      # 가장 높은 곳이 정확히 확정된 윗면이 되게
     for m in dict.fromkeys((n,o.pair)):
+        if m!=n and os.path.exists(f'cachel/{m}.pkl'): continue      # 조립한 짝은 덮어쓰지 않는다
         t=(tri,t1,t2); M=o.U>0; z=zt
         if m!=n and o.flip: t=turned(tri,t1,t2,W); M=M[:,::-1]; z=z[:,::-1]
         pickle.dump((*t,M.copy(),z.astype(np.float32).copy(),g,(1.,1.),1),open(f'cache/{m}.pkl','wb'),4); out.append(m)
@@ -347,7 +348,7 @@ def tables():
 if __name__=='__main__' and sys.argv[1:2]==['bake']:
     names=tables(); done=set(); bad=[]; T=0; t0=time.time(); pat=re.compile(sys.argv[2] if len(sys.argv)>2 else '')
     for n in sorted(set(names),key=lambda q:(q.endswith(('-l','-left')),q)):
-        if n in done or not pat.search(n): continue
+        if n in done or not pat.search(n) or os.path.exists(f'cachel/{n}.pkl'): continue
         t=time.time()
         try: m,c,_=store(n); done|=set(m); T+=c*len(m); print(*m,c,'%.1fs'%(time.time()-t),flush=True)
         except Exception as e: bad.append(n); print(n,'실패',repr(e)[:160],flush=True)

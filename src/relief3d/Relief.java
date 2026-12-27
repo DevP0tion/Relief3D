@@ -25,6 +25,7 @@ public class Relief{
     public float window = Float.NaN; //몸통에 뚫린 창의 높이(게임 단위, 배율 100% 기준). 창이 없으면 NaN
     public boolean asm; public int dense = 1; //asm: 부품을 조립한 모델(그림은 펼친 것, 방향은 정점). dense: 원본 한 픽셀에 대한 그림의 배율
     public float low = 1f; //제 이름으로 높이의 비율을 적어 둔 건물(지뢰). 짓기 전 미리보기도 같은 높이로 그린다
+    public boolean unit; //unit: 조립한 유닛 부품. 땅(나는 유닛은 떠 있는 높이)에서 잰 높이가 형태에 들어 있다
     public boolean hang; //hang: 벽 위에 걸쳐 두는 뼈대(높이와 두께가 형태에 들어 있다)
     public Relief[] side; public Relief gateIn, gateOut; public float floor; //화물 건물: 네 변(오른쪽, 위, 왼쪽, 아래)과, 문이 열린 변(들어오는 문은 왼쪽, 나가는 문은 오른쪽 기준)
     public boolean whole; //땅에 서 있는 온전한 입체(나무, 덤불, 결정, 궤도): 몸통을 늘리지 않고 통째로 키운다
